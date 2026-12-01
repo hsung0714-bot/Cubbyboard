@@ -7,7 +7,7 @@ import { decideSync } from '../core/switch';
 import { appStore, showToast } from './state';
 import { flushSaves, loadLayout, loadWindow, onLayoutChanged, saveLayout, saveWindow } from './storage';
 import { watchTheme } from './theme';
-import { jumpTo } from './jumper';
+import { jumpTo, scrollSettled } from './jumper';
 import { scanAll } from './scanner';
 import { createSpy } from './spy';
 
@@ -15,6 +15,11 @@ const SYNC_INTERVAL = 200;
 const NOT_FOUND_AFTER = 10_000;
 /** 대화 전환 뒤 이전 대화 화면이 남아 있을 때 기다리는 최대 시간 */
 const SETTLE_MAX = 3000;
+/** 이동 중 이 입력이 오면 사용자가 직접 스크롤하는 것으로 보고 이동을 취소한다 */
+const USER_SCROLL_EVENTS = ['wheel', 'touchmove', 'keydown'] as const;
+/** 보드 Shadow DOM 호스트 (entrypoints/content의 createShadowRootUi name) */
+const BOARD_HOST = 'cubby-board';
+const SCROLL_KEYS = new Set(['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' ']);
 
 export interface Controller {
   start(): Promise<void>;
@@ -28,6 +33,17 @@ export interface Controller {
   cancelScan(): void;
   /** 현재 대화 배치를 새로 만들고 다시 수집 (오염된 데이터 정리용) */
   resetLayout(): void;
+}
+
+/** 채팅을 직접 스크롤하는 입력인지 (보드 안 조작·입력창 타이핑은 제외) */
+function isChatScrollInput(e: Event, container: HTMLElement | null): boolean {
+  const origin = e.composedPath()[0] as Element | undefined;
+  if (!(origin instanceof Element) || origin.closest(BOARD_HOST)) return false;
+  if (e instanceof KeyboardEvent) {
+    return SCROLL_KEYS.has(e.key) && !origin.closest('input, textarea, [contenteditable=""], [contenteditable="true"]');
+  }
+  // 문서 전체가 스크롤되는 사이트면 어디서 굴려도 채팅 스크롤
+  return !container || container === document.scrollingElement || container.contains(origin);
 }
 
 /**
@@ -45,10 +61,10 @@ export function createController(ctx: ContentScriptContext): Controller {
   let loadToken = 0;
   // 정착 대기: 직전 대화의 블록 ID와 대기 마감 시각
   let settle: { prevIds: Set<string>; until: number } | null = null;
-  // 블록을 눌러 이동하는 중에는 스파이가 이동 대상을 가리키고, 끝나면 실제 화면을 따라간다
+  // 블록을 눌러 이동하는 동안엔 스파이를 멈추고 목적지만 강조한다(지나가는 질문이 차례로 강조되지 않게)
+  let spyPaused = false;
   const spy = createSpy((spyId) => {
-    const s = appStore.getState();
-    if (!s.jumpingId && s.spyId !== spyId) appStore.setState({ spyId });
+    if (!spyPaused && appStore.getState().spyId !== spyId) appStore.setState({ spyId });
   });
 
   const getLayout = () => appStore.getState().layout;
@@ -182,14 +198,43 @@ export function createController(ctx: ContentScriptContext): Controller {
 
     async jump(blockId) {
       if (!adapter || appStore.getState().scanProgress !== null) return; // 스캔 중엔 이동 금지
-      jumpSignal.cancelled = true;
-      const signal = (jumpSignal = { cancelled: false });
+      jumpSignal.cancelled = true; // 이전 이동 취소 (다른 블록을 누른 경우)
+      const signal: { cancelled: boolean } = (jumpSignal = { cancelled: false });
+      spyPaused = true;
       appStore.setState({ jumpingId: blockId, spyId: blockId });
+
+      // 이동 중 사용자가 직접 스크롤하면 이동을 멈추고 바로 스파이를 돌려준다
+      let userCancelled = false;
+      const onUserScroll = (e: Event) => {
+        if (!isChatScrollInput(e, adapter.getScrollContainer())) return;
+        signal.cancelled = true;
+        userCancelled = true;
+        finish();
+      };
+      const stopWatch = () => USER_SCROLL_EVENTS.forEach((t) => window.removeEventListener(t, onUserScroll, true));
+      USER_SCROLL_EVENTS.forEach((t) => window.addEventListener(t, onUserScroll, { capture: true, passive: true }));
+
+      let finished = false;
+      /** 이동 종료(성공·실패·취소 공통). 다음 이동이 이미 시작됐으면 그쪽에 맡긴다 */
+      function finish(keepTarget = false) {
+        if (finished) return;
+        finished = true;
+        stopWatch();
+        if (signal !== jumpSignal) return;
+        appStore.setState({ jumpingId: null });
+        spyPaused = false;
+        // 목적지에 도착했으면 다음 스크롤 전까지 목적지 강조를 유지(재개 직후 옆 질문으로 튀지 않게)
+        if (!keepTarget) spy.update();
+      }
+
       const result = await jumpTo(adapter, getLayout, blockId, signal);
-      if (signal.cancelled) return;
-      appStore.setState({ jumpingId: null });
-      // 부드러운 스크롤이 끝난 뒤의 실제 위치를 따라간다
-      setTimeout(spy.update, 600);
+      if (signal.cancelled) {
+        if (!userCancelled) finish(); // 다른 블록 클릭·대화 전환·스캔이면 finish가 알아서 넘긴다
+        return;
+      }
+      await scrollSettled(adapter.getScrollContainer());
+      finish(result === 'found' && !userCancelled);
+      if (userCancelled) return;
       if (result === 'gone') {
         const layout = getLayout();
         const block = layout?.blocks[blockId];
