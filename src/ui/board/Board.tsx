@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from 'zustand';
 import {
   closestCenter,
@@ -24,11 +24,15 @@ import {
   deleteGroup,
   moveBlock,
   moveGroup,
+  renameBlock,
   renameGroup,
+  setBlockColor,
   sortGroupByConversation,
+  togglePin,
 } from '../../core/layout-ops';
+import { pinnedIds } from '../../core/query';
 import { BlockCard } from './BlockCard';
-import { Column, ColumnBody, ColumnHead, colId, type BlockView } from './Column';
+import { cardProps, Column, ColumnBody, ColumnHead, colId, type BlockView } from './Column';
 
 type DragData = { type: 'block' | 'column'; groupId: string };
 const dataOf = (x: Active | Over | null) => x?.data.current as DragData | undefined;
@@ -60,11 +64,37 @@ const collision: CollisionDetection = (args) => {
   return blocks.length ? closestCenter({ ...args, droppableContainers: blocks }) : [col];
 };
 
-export function Board({ controller }: { controller: Controller }) {
+/** 보드 스크롤 영역 안으로 el이 보이게. start면 왼쪽 위에 맞춘다 */
+function revealInBoard(board: HTMLElement, el: Element, start = false) {
+  const b = board.getBoundingClientRect();
+  const r = el.getBoundingClientRect();
+  const pad = 8;
+  const delta = (lo: number, hi: number, min: number, max: number) =>
+    start ? lo - min - pad : lo < min + pad ? lo - min - pad : hi > max - pad ? Math.min(hi - max + pad, lo - min - pad) : 0;
+  const top = delta(r.top, r.bottom, b.top, b.bottom);
+  const left = delta(r.left, r.right, b.left, b.right);
+  if (top || left) board.scrollBy({ top, left, behavior: 'smooth' });
+}
+
+const USER_SCROLL_GRACE_MS = 1500;
+
+interface Props {
+  controller: Controller;
+  /** 검색 중이면 맞는 블록 ID, 아니면 null */
+  matches: Set<string> | null;
+  /** 접힌 창의 그룹 칩을 눌렀을 때 그 열로 스크롤 (nonce로 같은 그룹 재요청 구분) */
+  focusGroup: { id: string; nonce: number } | null;
+  onFocusGroupDone: () => void;
+}
+
+export function Board({ controller, matches, focusGroup, onFocusGroupDone }: Props) {
   const layout = useStore(appStore, (s) => s.layout);
   const renderedIds = useStore(appStore, (s) => s.renderedIds);
   const jumpingId = useStore(appStore, (s) => s.jumpingId);
+  const spyId = useStore(appStore, (s) => s.spyId);
   const scanning = useStore(appStore, (s) => s.scanProgress !== null);
+  const boardRef = useRef<HTMLDivElement>(null);
+  const userScrollAt = useRef(0);
 
   // 드래그 중엔 로컬 미리보기만 바꾸고, 드롭할 때 한 번 커밋한다
   const [preview, setPreview] = useState<ConversationLayout | null>(null);
@@ -75,10 +105,41 @@ export function Board({ controller }: { controller: Controller }) {
   const numbers = useMemo(() => (layout ? displayNumbers(layout.blocks) : new Map<string, number>()), [layout]);
   const rendered = useMemo(() => new Set(renderedIds), [renderedIds]);
   const shown = preview ?? layout;
+
+  // 스크롤 스파이: 표시된 블록이 보드 밖이면 보이게 (사용자가 보드를 스크롤 중이거나 드래그 중이면 안 함)
+  useEffect(() => {
+    const board = boardRef.current;
+    if (!spyId || !board || active || focusGroup || Date.now() - userScrollAt.current < USER_SCROLL_GRACE_MS) return;
+    const el = board.querySelector(`[data-block-id="${CSS.escape(spyId)}"]`);
+    if (el) revealInBoard(board, el);
+  }, [spyId]);
+
+  useEffect(() => {
+    const board = boardRef.current;
+    const el = focusGroup && board?.querySelector(`[data-group-id="${CSS.escape(focusGroup.id)}"]`);
+    if (board && el) revealInBoard(board, el, true);
+    if (focusGroup) onFocusGroupDone();
+  }, [focusGroup]);
+
   if (!layout || !shown) return null;
 
-  const view: BlockView = { blocks: shown.blocks, numbers, rendered, jumpingId, onJump: controller.jump };
   const update = controller.updateLayout;
+  const view: BlockView = {
+    blocks: shown.blocks,
+    numbers,
+    rendered,
+    jumpingId,
+    spyId,
+    matches,
+    onJump: controller.jump,
+    actionsFor: (id) => ({
+      rename: (title) => update((l) => renameBlock(l, id, title)),
+      setColor: (color) => update((l) => setBlockColor(l, id, color)),
+      togglePin: () => update((l) => togglePin(l, id)),
+    }),
+  };
+  const pinned = pinnedIds(shown);
+  const markUserScroll = () => (userScrollAt.current = Date.now());
 
   function onDragOver({ active, over }: DragOverEvent) {
     const overData = dataOf(over);
@@ -141,7 +202,36 @@ export function Board({ controller }: { controller: Controller }) {
         setActive(null);
       }}
     >
-      <div className={`bn-board${scanning ? ' is-scanning' : ''}`}>
+      {pinned.length > 0 && (
+        <div className="bn-pinned" aria-label="고정됨">
+          <span className="bn-pinned-label">고정됨</span>
+          {pinned.map((id) => {
+            const b = shown.blocks[id]!;
+            return (
+              <button
+                key={id}
+                className={`bn-chip${b.missing ? ' is-missing' : ''}`}
+                style={b.color ? { ['--bn-block-color' as string]: b.color } : undefined}
+                title={b.preview}
+                disabled={scanning}
+                onClick={() => controller.jump(id)}
+              >
+                <span className="bn-dot" />
+                {numbers.get(id) && <span className="bn-num">{numbers.get(id)}</span>}
+                <span className="bn-chip-title">{b.customTitle || b.preview || '(빈 질문)'}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+      <div
+        ref={boardRef}
+        className={`bn-board${scanning ? ' is-scanning' : ''}${matches ? ' is-searching' : ''}`}
+        onWheel={markUserScroll}
+        onPointerDown={markUserScroll}
+        onTouchMove={markUserScroll}
+        onKeyDown={markUserScroll}
+      >
         <div className="bn-columns">
           <SortableContext items={shown.groups.map((g) => colId(g.id))} strategy={rectSortingStrategy}>
             {shown.groups.map((group) => (
@@ -168,13 +258,7 @@ export function Board({ controller }: { controller: Controller }) {
       {/* 보드(Shadow root) 안에 렌더링해야 스타일이 유지된다. .bn-board 밖에 둬서 container 격리에 갇히지 않게 */}
       <DragOverlay>
         {activeBlock && (
-          <BlockCard
-            className="is-overlay"
-            block={activeBlock}
-            number={numbers.get(activeBlock.id) ?? 0}
-            onScreen={rendered.has(activeBlock.id)}
-            jumping={false}
-          />
+          <BlockCard className="is-overlay" {...cardProps(view, activeBlock.id)} jumping={false} />
         )}
         {activeGroup && (
           <section className={`bn-column is-overlay${activeGroup.id === UNSORTED_ID ? ' is-unsorted' : ''}`}>

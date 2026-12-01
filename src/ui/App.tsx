@@ -1,6 +1,9 @@
+import { useMemo, useRef, useState } from 'react';
 import { useStore } from 'zustand';
 import { appStore } from '../runtime/state';
 import type { Controller } from '../runtime/controller';
+import { searchBlocks } from '../core/query';
+import type { ConversationLayout } from '../core/model';
 import { FloatingWindow } from './window/FloatingWindow';
 import { Board } from './board/Board';
 import { REPORT_URL } from './constants';
@@ -13,11 +16,78 @@ export function App({ controller }: { controller: Controller }) {
   const toast = useStore(appStore, (s) => s.toast);
   const scanProgress = useStore(appStore, (s) => s.scanProgress);
 
+  // 검색: null이면 닫힘. 결과는 강조·흐림으로만 보여주고 배치는 건드리지 않는다
+  const [query, setQuery] = useState<string | null>(null);
+  const cursor = useRef(-1);
+  const matches = useMemo(() => (layout && query ? searchBlocks(layout, query) : []), [layout, query]);
+  const matchSet = useMemo(() => (query?.trim() ? new Set(matches) : null), [matches, query]);
+  const [focusGroup, setFocusGroup] = useState<{ id: string; nonce: number } | null>(null);
+
   if (status === 'unsupported') return null;
   const count = layout ? Object.keys(layout.blocks).length : 0;
+  const ready = status === 'ready';
+  const canSearch = ready && !win.collapsed;
+
+  function openSearch() {
+    cursor.current = -1;
+    setQuery((q) => q ?? '');
+  }
+
+  /** Enter: 맞는 블록들을 보드 순서대로 차례로 이동 (Shift+Enter는 거꾸로) */
+  function jumpNextMatch(back: boolean) {
+    if (!matches.length) return;
+    const n = matches.length;
+    cursor.current = back ? (cursor.current - 1 + n) % n : (cursor.current + 1) % n;
+    void controller.jump(matches[cursor.current]!);
+  }
+
+  const search =
+    query === null ? (
+      <button className="bn-icon-btn" onClick={openSearch} aria-label="검색 (/)" title="검색 (/)">
+        <svg width="13" height="13" viewBox="0 0 13 13" aria-hidden="true">
+          <circle cx="5.5" cy="5.5" r="4" stroke="currentColor" strokeWidth="1.5" fill="none" />
+          <path d="M8.5 8.5l3 3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+        </svg>
+      </button>
+    ) : (
+      <span className="bn-search">
+        <input
+          className="bn-search-input"
+          value={query}
+          autoFocus
+          placeholder="블록 검색"
+          aria-label="블록 검색"
+          onChange={(e) => {
+            cursor.current = -1;
+            setQuery(e.target.value);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') jumpNextMatch(e.shiftKey);
+            else if (e.key === 'Escape') setQuery(null);
+          }}
+        />
+        {query.trim() && <span className="bn-search-count">{matches.length}개</span>}
+        <button className="bn-icon-btn" onClick={() => setQuery(null)} aria-label="검색 닫기" title="검색 닫기 (Esc)">
+          <svg width="10" height="10" viewBox="0 0 12 12" aria-hidden="true">
+            <path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+          </svg>
+        </button>
+      </span>
+    );
 
   return (
-    <div className="bn-root" data-theme={dark ? 'dark' : 'light'}>
+    <div
+      className="bn-root"
+      data-theme={dark ? 'dark' : 'light'}
+      onKeyDown={(e) => {
+        // 보드에 포커스가 있을 때만 들어온다(Shadow DOM 밖 키 입력은 여기 안 옴)
+        const typing = (e.target as HTMLElement).closest('input, textarea, [contenteditable]');
+        if (e.key === '/' && !typing && canSearch) {
+          e.preventDefault();
+          openSearch();
+        }
+      }}
+    >
       {win.open ? (
         <FloatingWindow
           state={win}
@@ -25,24 +95,46 @@ export function App({ controller }: { controller: Controller }) {
           onChange={controller.setWindow}
           onClose={() => controller.setWindow({ open: false })}
           actions={
-            status === 'ready' &&
-            (scanProgress === null ? (
-              <button className="bn-text-btn" onClick={() => void controller.scanAll()} title="대화를 끝까지 훑어 모든 질문을 불러와요">
-                전체 불러오기
-              </button>
-            ) : (
+            ready && (
               <>
-                <span className="bn-scan-progress" role="status">
-                  불러오는 중 {Math.round(scanProgress * 100)}%
-                </span>
-                <button className="bn-text-btn" onClick={controller.cancelScan}>
-                  취소
-                </button>
+                {canSearch && search}
+                {scanProgress === null ? (
+                  <button className="bn-text-btn" onClick={() => void controller.scanAll()} title="대화를 끝까지 훑어 모든 질문을 불러와요">
+                    전체 불러오기
+                  </button>
+                ) : (
+                  <>
+                    <span className="bn-scan-progress" role="status">
+                      불러오는 중 {Math.round(scanProgress * 100)}%
+                    </span>
+                    <button className="bn-text-btn" onClick={controller.cancelScan}>
+                      취소
+                    </button>
+                  </>
+                )}
               </>
-            ))
+            )
           }
         >
-          <Body status={status} controller={controller} />
+          {win.collapsed ? (
+            layout && (
+              <GroupChips
+                layout={layout}
+                onPick={(id) => {
+                  controller.setWindow({ collapsed: false });
+                  setFocusGroup({ id, nonce: Date.now() });
+                }}
+              />
+            )
+          ) : (
+            <Body
+              status={status}
+              controller={controller}
+              matches={matchSet}
+              focusGroup={focusGroup}
+              onFocusGroupDone={() => setFocusGroup(null)}
+            />
+          )}
           {toast && <div className="bn-toast" role="status">{toast}</div>}
         </FloatingWindow>
       ) : (
@@ -54,7 +146,23 @@ export function App({ controller }: { controller: Controller }) {
   );
 }
 
-function Body({ status, controller }: { status: string; controller: Controller }) {
+/** 접힌 창: 그룹 칩을 누르면 펼치면서 그 그룹으로 보드를 스크롤 */
+function GroupChips({ layout, onPick }: { layout: ConversationLayout; onPick: (groupId: string) => void }) {
+  return (
+    <div className="bn-group-chips">
+      {layout.groups.map((g) => (
+        <button key={g.id} className="bn-chip" onClick={() => onPick(g.id)}>
+          <span className="bn-chip-title">{g.name}</span>
+          <span className="bn-num">{g.blockIds.length}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+type BodyProps = { status: string; controller: Controller } & Omit<Parameters<typeof Board>[0], 'controller'>;
+
+function Body({ status, controller, ...boardProps }: BodyProps) {
   switch (status) {
     case 'no-conversation':
       return <Empty title="새 대화" text="질문을 보내면 여기에 블록이 생겨요." />;
@@ -69,7 +177,7 @@ function Body({ status, controller }: { status: string; controller: Controller }
         />
       );
     default:
-      return <Board controller={controller} />;
+      return <Board controller={controller} {...boardProps} />;
   }
 }
 

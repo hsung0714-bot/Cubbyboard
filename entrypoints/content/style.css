@@ -194,6 +194,10 @@
 /* ---------- 블록 ---------- */
 
 .bn-block {
+  position: relative;
+  cursor: pointer;
+  user-select: none;
+  text-align: left;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -228,10 +232,11 @@
 }
 
 .bn-dot {
+  flex-shrink: 0;
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--bn-border-strong);
+  background: var(--bn-block-color, var(--bn-border-strong));
 }
 
 .bn-block.is-on-screen .bn-num {
@@ -427,4 +432,180 @@
   height: auto;
   max-height: none;
   overflow: hidden;
+}
+
+/* ---------- 3단계: 블록 꾸미기·핀·검색·스파이·창 모드 ---------- */
+
+.bn-root {
+  --bn-match: #d9a400;
+}
+
+.bn-window:focus {
+  outline: none;
+}
+
+.bn-block.has-color {
+  border-left: 3px solid var(--bn-block-color);
+  padding-left: 7px;
+}
+
+.bn-pin-mark {
+  color: var(--bn-match);
+  font-size: 11px;
+}
+
+/* 스크롤 스파이: 채팅 화면 중앙의 질문 */
+.bn-block.is-spy {
+  border-color: var(--bn-accent);
+  box-shadow: 0 0 0 1px var(--bn-accent);
+}
+
+/* 검색: 맞는 블록 강조, 나머지 흐리게(숨기지 않음) */
+.bn-block.is-match {
+  box-shadow: 0 0 0 2px var(--bn-match);
+}
+.bn-block.is-dim {
+  opacity: 0.35;
+}
+
+/* 블록 ⋯ 메뉴 */
+.bn-block-menu-wrap {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+}
+.bn-block-more {
+  width: 20px;
+  height: 20px;
+  font-size: 14px;
+  line-height: 1;
+  background: var(--bn-bg);
+  opacity: 0;
+}
+.bn-block:hover .bn-block-more,
+.bn-block:focus-within .bn-block-more,
+.bn-block.is-menu-open .bn-block-more {
+  opacity: 1;
+}
+.bn-block .bn-menu {
+  cursor: default;
+}
+
+.bn-swatches {
+  display: flex;
+  gap: 5px;
+  padding: 6px 8px;
+}
+.bn-menu .bn-swatch {
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--bn-border-strong);
+}
+.bn-menu .bn-swatch:hover {
+  transform: scale(1.15);
+}
+.bn-menu .bn-swatch.is-none,
+.bn-menu .bn-swatch.is-none:hover {
+  background: linear-gradient(135deg, transparent 45%, var(--bn-text-3) 45%, var(--bn-text-3) 55%, transparent 55%);
+}
+.bn-menu .bn-swatch.is-selected {
+  outline: 2px solid var(--bn-text);
+  outline-offset: 1px;
+}
+
+.bn-tooltip {
+  position: absolute;
+  right: 0;
+  top: 22px;
+  z-index: 10;
+  width: 220px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--bn-text);
+  color: var(--bn-bg);
+  font-size: 12px;
+  line-height: 1.45;
+  word-break: break-word;
+  cursor: default;
+}
+
+.bn-block-rename {
+  width: 100%;
+  font-weight: 400;
+  font-size: 12.5px;
+}
+
+/* 고정됨 줄 */
+.bn-pinned {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--bn-border);
+  overflow-x: auto;
+  flex-shrink: 0;
+}
+.bn-pinned-label {
+  font-size: 11px;
+  color: var(--bn-text-3);
+  white-space: nowrap;
+}
+
+.bn-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 180px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--bn-border);
+  background: var(--bn-bg-soft);
+  font-size: 12px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.bn-chip:hover {
+  border-color: var(--bn-border-strong);
+}
+.bn-chip.is-missing {
+  border-style: dashed;
+  opacity: 0.6;
+}
+.bn-chip .bn-num {
+  font-size: 11px;
+  color: var(--bn-text-3);
+}
+.bn-chip-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 검색창 */
+.bn-search {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.bn-search-input {
+  width: 130px;
+  min-width: 60px;
+  font: inherit;
+  font-size: 12px;
+  color: var(--bn-text);
+  background: var(--bn-bg-soft);
+  border: 1px solid var(--bn-border-strong);
+  border-radius: 6px;
+  padding: 3px 7px;
+  outline: none;
+}
+.bn-search-input:focus {
+  border-color: var(--bn-accent);
+}
+.bn-search-count {
+  font-size: 11px;
+  color: var(--bn-text-3);
+  white-space: nowrap;
 }

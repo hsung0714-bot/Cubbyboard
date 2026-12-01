@@ -1,8 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { UNSORTED_ID, type BlockMeta, type Group } from '../../core/model';
-import { BlockCard } from './BlockCard';
+import { BlockCard, type BlockActions } from './BlockCard';
+import { useOutsideClose } from '../useOutsideClose';
+import { RenameInput } from '../RenameInput';
 
 export const colId = (groupId: string) => `col:${groupId}`;
 
@@ -11,7 +13,23 @@ export interface BlockView {
   numbers: Map<string, number>;
   rendered: Set<string>;
   jumpingId: string | null;
+  spyId: string | null;
+  /** 검색 중이면 맞는 블록 ID, 아니면 null */
+  matches: Set<string> | null;
   onJump: (id: string) => void;
+  actionsFor: (id: string) => BlockActions;
+}
+
+/** 카드 하나에 넘길 표시 속성 */
+export function cardProps(view: BlockView, id: string) {
+  return {
+    block: view.blocks[id]!,
+    number: view.numbers.get(id) ?? 0,
+    onScreen: view.rendered.has(id),
+    jumping: view.jumpingId === id,
+    spy: view.spyId === id,
+    match: view.matches ? view.matches.has(id) : undefined,
+  };
 }
 
 interface Props {
@@ -37,6 +55,7 @@ export function Column({ group, view, editing, onEdit, onRename, onSort, onDelet
     <section
       ref={setNodeRef}
       className={['bn-column', unsorted && 'is-unsorted', isDragging && 'is-placeholder'].filter(Boolean).join(' ')}
+      data-group-id={group.id}
       style={{ transform: CSS.Translate.toString(transform), transition }}
     >
       <ColumnHead
@@ -56,18 +75,17 @@ export function Column({ group, view, editing, onEdit, onRename, onSort, onDelet
 /** 드래그 미리보기(DragOverlay)에서도 쓰는 열 본문 */
 export function ColumnBody({ group, view, sortable = true }: { group: Group; view: BlockView; sortable?: boolean }) {
   const cards = group.blockIds.map((id) => {
-    const block = view.blocks[id];
-    if (!block) return null;
-    const props = {
-      block,
-      number: view.numbers.get(id) ?? 0,
-      onScreen: view.rendered.has(id),
-      jumping: view.jumpingId === id,
-    };
+    if (!view.blocks[id]) return null;
     return sortable ? (
-      <SortableBlock key={id} groupId={group.id} onClick={() => view.onJump(id)} {...props} />
+      <SortableBlock
+        key={id}
+        groupId={group.id}
+        onJump={() => view.onJump(id)}
+        actions={view.actionsFor(id)}
+        {...cardProps(view, id)}
+      />
     ) : (
-      <BlockCard key={id} {...props} />
+      <BlockCard key={id} {...cardProps(view, id)} />
     );
   });
 
@@ -88,7 +106,7 @@ export function ColumnBody({ group, view, sortable = true }: { group: Group; vie
 function SortableBlock({
   groupId,
   ...props
-}: { groupId: string; onClick: () => void } & Omit<Parameters<typeof BlockCard>[0], 'ref'>) {
+}: { groupId: string } & Omit<Parameters<typeof BlockCard>[0], 'ref'>) {
   const { setNodeRef, attributes, listeners, transform, transition, isDragging } = useSortable({
     id: props.block.id,
     data: { type: 'block', groupId },
@@ -120,17 +138,7 @@ export function ColumnHead({ group, editing, onEdit, onRename, onSort, onDelete,
   const unsorted = group.id === UNSORTED_ID;
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
-
-  // 메뉴 밖을 누르면 닫기. Shadow DOM 안이라 document가 아니라 루트 노드에서 듣는다
-  useEffect(() => {
-    if (!menuOpen) return;
-    const root = menuRef.current?.getRootNode() as Document | ShadowRoot | undefined;
-    const onDown = (e: Event) => {
-      if (!menuRef.current?.contains(e.target as Node)) setMenuOpen(false);
-    };
-    root?.addEventListener('pointerdown', onDown);
-    return () => root?.removeEventListener('pointerdown', onDown);
-  }, [menuOpen]);
+  useOutsideClose(menuRef, menuOpen, () => setMenuOpen(false));
 
   const pick = (fn?: () => void) => () => {
     setMenuOpen(false);
@@ -178,29 +186,5 @@ export function ColumnHead({ group, editing, onEdit, onRename, onSort, onDelete,
         </div>
       )}
     </header>
-  );
-}
-
-/** Enter 저장, Esc 취소(null), 포커스가 빠지면 저장 */
-function RenameInput({ initial, onDone }: { initial: string; onDone: (name: string | null) => void }) {
-  const done = useRef(false);
-  const finish = (name: string | null) => {
-    if (done.current) return;
-    done.current = true;
-    onDone(name);
-  };
-  return (
-    <input
-      className="bn-rename"
-      defaultValue={initial}
-      autoFocus
-      onFocus={(e) => e.currentTarget.select()}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter') finish(e.currentTarget.value);
-        else if (e.key === 'Escape') finish(null);
-      }}
-      onBlur={(e) => finish(e.currentTarget.value)}
-      aria-label="그룹 이름"
-    />
   );
 }
