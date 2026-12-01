@@ -8,6 +8,7 @@ import { flushSaves, loadLayout, loadWindow, onLayoutChanged, saveLayout, saveWi
 import { watchTheme } from './theme';
 import { jumpTo } from './jumper';
 import { scanAll } from './scanner';
+import { createSpy } from './spy';
 
 const SYNC_INTERVAL = 200;
 const NOT_FOUND_AFTER = 10_000;
@@ -37,6 +38,11 @@ export function createController(ctx: ContentScriptContext): Controller {
   let jumpSignal = { cancelled: false };
   let scanSignal = { cancelled: false };
   let loadToken = 0;
+  // 블록을 눌러 이동하는 중에는 스파이가 이동 대상을 가리키고, 끝나면 실제 화면을 따라간다
+  const spy = createSpy((spyId) => {
+    const s = appStore.getState();
+    if (!s.jumpingId && s.spyId !== spyId) appStore.setState({ spyId });
+  });
 
   const getLayout = () => appStore.getState().layout;
 
@@ -69,6 +75,8 @@ export function createController(ctx: ContentScriptContext): Controller {
 
     appStore.setState({ status: 'ready', renderedIds: rendered.map((q) => q.id) });
     if (merged.changed) setLayout({ ...merged.layout, updatedAt: Date.now() }, true);
+    spy.track(rendered);
+    spy.update();
     return rendered.map((q) => q.id);
   }
 
@@ -91,7 +99,7 @@ export function createController(ctx: ContentScriptContext): Controller {
     }
 
     const token = ++loadToken;
-    appStore.setState({ status: 'waiting', layout: null, renderedIds: [] });
+    appStore.setState({ status: 'waiting', layout: null, renderedIds: [], spyId: null });
     const layout = await loadLayout(adapter.site, id);
     if (token !== loadToken) return; // 그사이 다른 대화로 이동함
     appStore.setState({ layout });
@@ -119,6 +127,7 @@ export function createController(ctx: ContentScriptContext): Controller {
       observer = new MutationObserver(scheduleSync);
       observer.observe(document.body, { childList: true, subtree: true });
       ctx.onInvalidated(() => observer?.disconnect());
+      ctx.onInvalidated(spy.stop);
 
       // 스크롤만 해도 Claude는 렌더링이 바뀌지만, 위치(approxPos) 갱신을 위해 스크롤도 본다
       ctx.addEventListener(window, 'scroll', scheduleSync, { capture: true, passive: true });
@@ -147,10 +156,12 @@ export function createController(ctx: ContentScriptContext): Controller {
       if (!adapter || appStore.getState().scanProgress !== null) return; // 스캔 중엔 이동 금지
       jumpSignal.cancelled = true;
       const signal = (jumpSignal = { cancelled: false });
-      appStore.setState({ jumpingId: blockId });
+      appStore.setState({ jumpingId: blockId, spyId: blockId });
       const result = await jumpTo(adapter, getLayout, blockId, signal);
       if (signal.cancelled) return;
       appStore.setState({ jumpingId: null });
+      // 부드러운 스크롤이 끝난 뒤의 실제 위치를 따라간다
+      setTimeout(spy.update, 600);
       if (result === 'gone') {
         const layout = getLayout();
         const block = layout?.blocks[blockId];
