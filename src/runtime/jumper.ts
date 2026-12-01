@@ -8,6 +8,8 @@ const MAX_STEPS = 30;
 const MAX_MS = 5000;
 const STEP_RATIO = 0.8;
 const SETTLE_MS = 160;
+/** 목적지가 화면 높이의 이 배수 안이면 부드럽게, 더 멀면 바로 이동 */
+const SMOOTH_WITHIN = 1.5;
 
 export type JumpResult = 'found' | 'gone' | 'timeout';
 
@@ -34,7 +36,10 @@ export async function jumpTo(
     const rendered = adapter.getRenderedQuestions();
     const hit = rendered.find((q) => q.id === targetId);
     if (hit) {
-      hit.el.scrollIntoView({ block: 'center', behavior: step === 0 ? 'smooth' : 'auto' });
+      const r = hit.el.getBoundingClientRect();
+      const far = Math.abs((r.top + r.bottom) / 2 - window.innerHeight / 2) > window.innerHeight * SMOOTH_WITHIN;
+      // 'instant': 사이트 CSS의 scroll-behavior: smooth를 무시하고 바로 이동
+      hit.el.scrollIntoView({ block: 'center', behavior: far ? 'instant' : 'smooth' });
       highlight(hit.el);
       return 'found';
     }
@@ -52,13 +57,13 @@ export async function jumpTo(
     if (!usedApprox && approx !== undefined) {
       // 1차: 마지막으로 본 대략 위치로 점프
       usedApprox = true;
-      container.scrollTop = Math.max(0, approx - container.clientHeight / 2);
+      jumpScroll(container, Math.max(0, approx - container.clientHeight / 2));
     } else if (plan === 'up' || plan === 'down') {
       const delta = container.clientHeight * STEP_RATIO;
-      container.scrollTop += plan === 'up' ? -delta : delta;
+      jumpScroll(container, container.scrollTop + (plan === 'up' ? -delta : delta));
     } else {
       // 판단 기준이 없으면 위쪽부터 훑는다
-      container.scrollTop -= container.clientHeight * STEP_RATIO;
+      jumpScroll(container, container.scrollTop - container.clientHeight * STEP_RATIO);
     }
     await sleep(SETTLE_MS);
   }
@@ -77,16 +82,41 @@ function nearestRun<T extends { pos: number }>(runs: T[][], center: number): T[]
   return best;
 }
 
+/** 탐색 루프 중간 단계는 항상 바로 이동 (부드러운 스크롤로 지나가는 질문이 스파이에 잡히지 않게) */
+function jumpScroll(container: HTMLElement, top: number) {
+  container.scrollTo({ top, behavior: 'instant' });
+}
+
 const HIGHLIGHT_MS = 1600;
+/** 지금 테두리가 켜진 질문. 새 이동이 오면 이전 것을 바로 끈다(목적지에만 표시) */
+let clearHighlight: (() => void) | null = null;
 
 function highlight(el: HTMLElement) {
+  clearHighlight?.();
   const prev = { outline: el.style.outline, offset: el.style.outlineOffset, transition: el.style.transition };
   el.style.transition = 'outline-color 0.4s ease';
   el.style.outline = '2px solid #378ADD';
   el.style.outlineOffset = '4px';
-  setTimeout(() => {
+  const restore = () => {
+    clearTimeout(timer);
     el.style.outline = prev.outline;
     el.style.outlineOffset = prev.offset;
     el.style.transition = prev.transition;
-  }, HIGHLIGHT_MS);
+    if (clearHighlight === restore) clearHighlight = null;
+  };
+  const timer = setTimeout(restore, HIGHLIGHT_MS);
+  clearHighlight = restore;
+}
+
+/** 스크롤이 멈출 때까지 기다린다(연속 몇 프레임 위치가 같으면 멈춘 것으로 본다) */
+export async function scrollSettled(container: HTMLElement | null, maxMs = 1500): Promise<void> {
+  if (!container) return;
+  const until = Date.now() + maxMs;
+  let last = container.scrollTop;
+  let still = 0;
+  while (still < 3 && Date.now() < until) {
+    await new Promise((r) => requestAnimationFrame(r));
+    still = container.scrollTop === last ? still + 1 : 0;
+    last = container.scrollTop;
+  }
 }
