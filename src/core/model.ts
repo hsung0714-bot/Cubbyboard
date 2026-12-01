@@ -42,7 +42,8 @@ export interface ConversationLayout {
   updatedAt: number;
 }
 
-export type WindowMode = 'floating' | 'docked' | 'collapsed' | 'expanded';
+/** floating: 떠 있는 창, docked: 화면 위쪽 가로 띠 */
+export type WindowMode = 'floating' | 'docked';
 
 export interface WindowState {
   open: boolean;
@@ -51,6 +52,10 @@ export interface WindowState {
   y: number;
   width: number;
   height: number;
+  /** 도킹 띠 높이 (떠 있는 창 크기와 따로 기억) */
+  dockHeight: number;
+  /** 접기: 헤더 + 그룹 칩만. 모드와 별개라 도킹 상태에서도 접을 수 있다 */
+  collapsed: boolean;
 }
 
 export const DEFAULT_WINDOW: WindowState = {
@@ -60,6 +65,8 @@ export const DEFAULT_WINDOW: WindowState = {
   y: 80,
   width: 520,
   height: 300,
+  dockHeight: 240,
+  collapsed: false,
 };
 
 /** 지금 DOM에 렌더링된 질문 하나 (어댑터가 만들어 core에 넘김) */

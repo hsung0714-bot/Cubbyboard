@@ -46,7 +46,8 @@ export function saveLayout(layout: ConversationLayout) {
 
 export async function loadWindow(): Promise<WindowState> {
   const got = await browser.storage.local.get(WINDOW_KEY);
-  return { ...DEFAULT_WINDOW, ...(got[WINDOW_KEY] as Partial<WindowState> | undefined) };
+  const saved = { ...DEFAULT_WINDOW, ...(got[WINDOW_KEY] as Partial<WindowState> | undefined) };
+  return saved.mode === 'docked' ? saved : { ...saved, mode: 'floating' };
 }
 
 export function saveWindow(state: WindowState) {

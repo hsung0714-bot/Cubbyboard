@@ -1,4 +1,4 @@
-import { UNSORTED_ID, type ConversationLayout, type Group } from './model';
+import { UNSORTED_ID, type BlockMeta, type ConversationLayout, type Group } from './model';
 
 // 사용자가 배치를 바꾸는 순수 함수들. 바뀌면 updatedAt을 갱신한 새 객체, 변화가 없으면 같은 객체를 반환한다.
 
@@ -75,4 +75,52 @@ export function sortGroupByConversation(layout: ConversationLayout, groupId: str
   const sorted = [...group.blockIds].sort((a, b) => orderOf(a) - orderOf(b));
   if (sorted.every((id, i) => id === group.blockIds[i])) return layout;
   return withGroups(layout, layout.groups.map((g) => (g === group ? { ...g, blockIds: sorted } : g)), now);
+}
+
+// ---------- 블록 꾸미기 (그룹 안 순서는 건드리지 않는다) ----------
+
+function patchBlock(
+  layout: ConversationLayout,
+  blockId: string,
+  patch: (b: BlockMeta) => BlockMeta,
+  now: number,
+): ConversationLayout {
+  const block = layout.blocks[blockId];
+  if (!block) return layout;
+  const next = patch(block);
+  if (next === block) return layout;
+  return { ...layout, blocks: { ...layout.blocks, [blockId]: next }, updatedAt: now };
+}
+
+/** 빈 값이면 customTitle을 지워 원래 미리보기로 되돌린다 */
+export function renameBlock(layout: ConversationLayout, blockId: string, title: string, now = Date.now()): ConversationLayout {
+  const trimmed = title.trim();
+  return patchBlock(
+    layout,
+    blockId,
+    (b) => {
+      if ((b.customTitle ?? '') === trimmed) return b;
+      const { customTitle: _, ...rest } = b;
+      return trimmed ? { ...rest, customTitle: trimmed } : rest;
+    },
+    now,
+  );
+}
+
+/** color가 없으면 색을 지운다 */
+export function setBlockColor(layout: ConversationLayout, blockId: string, color: string | undefined, now = Date.now()): ConversationLayout {
+  return patchBlock(
+    layout,
+    blockId,
+    (b) => {
+      if (b.color === color) return b;
+      const { color: _, ...rest } = b;
+      return color ? { ...rest, color } : rest;
+    },
+    now,
+  );
+}
+
+export function togglePin(layout: ConversationLayout, blockId: string, now = Date.now()): ConversationLayout {
+  return patchBlock(layout, blockId, (b) => ({ ...b, pinned: !b.pinned }), now);
 }
