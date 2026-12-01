@@ -28,14 +28,11 @@ title: Cubby 출시 체크리스트
 - [x] 🗂 `docs/store-assets.md` 스크린샷·홍보 이미지 계획
 - [x] 🗂 `docs/beta-install.md` 친구용 설치 안내문
 - [x] 🗂 `.github/ISSUE_TEMPLATE` 버그 제보·기능 제안. 보드의 "제보하기" 버튼은 버그 템플릿으로 연결
+- [x] 🗂 열린 브랜치 머지 (`feat/gemini`, `feat/ux-improvements`, `fix/jump-spy`)
+- [x] 🗂 아이콘: 검정 테마 보드 창 + 주황 블록 → `public/icon/{16,32,48,128}.png` (WXT가 manifest `icons`에 자동 등록, 원본은 `design/icon/`)
 
 아직 남은 것:
 
-- [ ] 🗂 **열린 브랜치 먼저 머지**: `feat/gemini` → 이 PR. `feat/ux-improvements`, `fix/jump-spy`도 출시 전에 머지 (스토어 문구의 "창 크기 조절" 등은 이 기능들까지 포함한 기준)
-- [ ] 🗂 **아이콘 확정** → `public/icon/16.png`, `32.png`, `48.png`, `128.png` 추가 (WXT가 manifest에 자동 등록). 후보는 `design/icon-candidates/`
-  - 128px은 그림 96×96 + 사방 16px 투명 여백, 16~48px은 여백 없이
-  - **128px 아이콘은 zip 안에 있어야 스토어에 제출 가능**
-- [ ] 🗂 아이콘 넣은 뒤 `npm run compile && npm test && npm run zip`
 - [ ] 🗂 (선택) 보드 메뉴에 "모든 데이터 지우기" 추가 — 지금은 전체 삭제가 확장 제거로만 가능
 - [ ] 🗂 (선택) 보드 UI 영어 지원 — 영어 등록정보에는 "UI는 아직 한국어"라고 적어 둠
 
