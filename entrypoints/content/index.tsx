@@ -6,7 +6,7 @@ import { App } from '../../src/ui/App';
 import './style.css';
 
 export default defineContentScript({
-  matches: ['https://claude.ai/*', 'https://chatgpt.com/*', 'https://chat.openai.com/*'],
+  matches: ['https://claude.ai/*', 'https://chatgpt.com/*', 'https://chat.openai.com/*', 'https://gemini.google.com/*'],
   cssInjectionMode: 'ui',
 
   async main(ctx) {

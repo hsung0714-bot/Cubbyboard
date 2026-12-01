@@ -1,6 +1,6 @@
 // 데이터 모델. core/ 폴더는 DOM·크롬 API를 쓰지 않는 순수 코드만 둔다.
 
-export type SiteId = 'claude' | 'chatgpt';
+export type SiteId = 'claude' | 'chatgpt' | 'gemini';
 
 /** 미분류 그룹 ID. 항상 groups[0]이고 삭제할 수 없다. */
 export const UNSORTED_ID = 'unsorted';
