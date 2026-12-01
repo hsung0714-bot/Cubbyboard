@@ -306,3 +306,125 @@
   font-weight: 400;
   color: var(--bn-text-3);
 }
+
+/* ---------- 2단계: 헤더 버튼·그룹·드래그 ---------- */
+
+.bn-text-btn {
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  color: var(--bn-text-2);
+  white-space: nowrap;
+}
+.bn-text-btn:hover {
+  background: var(--bn-bg-soft);
+  color: var(--bn-text);
+}
+
+.bn-scan-progress {
+  font-size: 12px;
+  color: var(--bn-accent);
+  white-space: nowrap;
+}
+
+/* 스캔 중엔 블록 클릭 이동을 막는다 */
+.bn-board.is-scanning .bn-block {
+  pointer-events: none;
+  opacity: 0.7;
+}
+
+.bn-column-head {
+  gap: 6px;
+  min-height: 24px;
+}
+.bn-column-head.is-draggable {
+  cursor: grab;
+  touch-action: none;
+}
+.bn-column-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bn-rename {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  font-weight: 600;
+  color: var(--bn-text);
+  background: var(--bn-bg);
+  border: 1px solid var(--bn-accent);
+  border-radius: 5px;
+  padding: 1px 5px;
+  outline: none;
+}
+
+.bn-menu-wrap {
+  position: relative;
+}
+.bn-menu-btn {
+  width: 20px;
+  height: 20px;
+  font-size: 14px;
+  line-height: 1;
+}
+.bn-menu {
+  position: absolute;
+  right: 0;
+  top: 22px;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  min-width: 140px;
+  padding: 4px;
+  border-radius: 8px;
+  background: var(--bn-bg);
+  border: 1px solid var(--bn-border-strong);
+  box-shadow: var(--bn-shadow);
+}
+.bn-menu button {
+  padding: 6px 8px;
+  border-radius: 5px;
+  font-size: 12px;
+  color: var(--bn-text);
+}
+.bn-menu button:hover {
+  background: var(--bn-bg-soft);
+}
+.bn-menu button.is-danger {
+  color: #d9534f;
+}
+
+.bn-add-column {
+  justify-content: center;
+  align-items: center;
+  min-height: 60px;
+  border: 1px dashed var(--bn-border-strong);
+  background: none;
+  color: var(--bn-text-2);
+  font-size: 12px;
+  text-align: center;
+}
+.bn-add-column:hover {
+  color: var(--bn-text);
+  background: var(--bn-bg-soft);
+}
+
+.bn-block {
+  touch-action: none;
+}
+.is-placeholder {
+  opacity: 0.35;
+}
+.is-overlay {
+  box-shadow: var(--bn-shadow);
+  cursor: grabbing;
+}
+.bn-column.is-overlay {
+  height: auto;
+  max-height: none;
+  overflow: hidden;
+}

@@ -1,0 +1,40 @@
+# Cubby — 작업 안내
+
+AI 채팅(Claude, ChatGPT)의 질문을 블록으로 보여주고, 사용자가 그룹으로 정리하며, 블록을 클릭하면 해당 질문으로 이동하는 크롬 확장.
+WXT + React 19 + TypeScript + zustand + dnd-kit. 데이터는 `chrome.storage.local`에만 저장(서버 없음).
+
+## 꼭 지켜야 할 설계 원칙
+
+1. 모든 블록은 사용자가 마음대로 분류하고 순서를 바꿀 수 있다(미분류 포함). 확장이 자동 정렬로 사용자 배치를 덮어쓰면 안 된다. 정렬은 사용자가 "대화 순서로 정렬"을 눌렀을 때만 한다.
+2. 미분류 그룹(id: `'unsorted'`)은 항상 `groups[0]`이고 삭제할 수 없다. 열 순서를 바꿀 때도 맨 앞에 고정한다.
+3. 새로 발견된 질문은 미분류로 들어간다. 이 삽입 로직은 `src/core/merge.ts`에 있으며 함부로 바꾸지 않는다.
+4. `src/core/`는 순수하게 유지한다. DOM, 크롬 API, React를 import하지 않는다.
+5. 보드 UI는 Shadow DOM 안에서 렌더링되고 WXT가 `all: initial`로 초기화한다. CSS는 rem 대신 px만 쓴다. 포털·오버레이는 `document.body`가 아니라 Shadow root 안에 렌더링한다.
+
+## 폴더 역할
+
+- `src/adapters/`: 사이트별 DOM 지식(셀렉터, 스크롤 컨테이너, 대화 ID). 사이트 구조가 바뀌면 여기만 고친다.
+- `src/core/`: 순수 함수(병합, 이동 계획, 배치 조작 `layout-ops.ts`). vitest로 테스트(`tests/core/`).
+- `src/runtime/`: DOM·크롬 API와 core를 잇는 층(`controller`, `jumper`, `scanner`, `storage`, `state`).
+- `src/ui/`: React(떠 있는 창, 보드, 드래그). UI는 배치를 `controller.updateLayout(fn)`으로만 바꾼다.
+- `entrypoints/`: WXT 진입점. `content/style.css`가 보드 스타일.
+
+## 개발 명령어
+
+```bash
+npm run dev      # 확장이 설치된 크롬이 열리고, 코드 수정 시 자동 반영
+npm test         # core 단위 테스트
+npm run compile  # 타입 검사
+npm run build    # .output/chrome-mv3 에 빌드
+```
+
+설치 오류가 나면 `npm install --legacy-peer-deps`.
+
+## 사이트 셀렉터
+
+사이트별 질문 셀렉터·블록 ID·가상화 여부는 `README.md`의 "사이트 셀렉터" 표를 참고한다.
+
+## 작업 규칙
+
+- 기능 브랜치에서 작업하고 PR로 올린다. main에 직접 push하지 않는다.
+- 설계 원칙과 충돌하는 결정이 필요하면 임의로 정하지 말고 먼저 물어본다.

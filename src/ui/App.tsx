@@ -11,6 +11,7 @@ export function App({ controller }: { controller: Controller }) {
   const win = useStore(appStore, (s) => s.window);
   const layout = useStore(appStore, (s) => s.layout);
   const toast = useStore(appStore, (s) => s.toast);
+  const scanProgress = useStore(appStore, (s) => s.scanProgress);
 
   if (status === 'unsupported') return null;
   const count = layout ? Object.keys(layout.blocks).length : 0;
@@ -23,6 +24,23 @@ export function App({ controller }: { controller: Controller }) {
           count={count}
           onChange={controller.setWindow}
           onClose={() => controller.setWindow({ open: false })}
+          actions={
+            status === 'ready' &&
+            (scanProgress === null ? (
+              <button className="bn-text-btn" onClick={() => void controller.scanAll()} title="대화를 끝까지 훑어 모든 질문을 불러와요">
+                전체 불러오기
+              </button>
+            ) : (
+              <>
+                <span className="bn-scan-progress" role="status">
+                  불러오는 중 {Math.round(scanProgress * 100)}%
+                </span>
+                <button className="bn-text-btn" onClick={controller.cancelScan}>
+                  취소
+                </button>
+              </>
+            ))
+          }
         >
           <Body status={status} controller={controller} />
           {toast && <div className="bn-toast" role="status">{toast}</div>}
@@ -51,7 +69,7 @@ function Body({ status, controller }: { status: string; controller: Controller }
         />
       );
     default:
-      return <Board onJump={controller.jump} />;
+      return <Board controller={controller} />;
   }
 }
 

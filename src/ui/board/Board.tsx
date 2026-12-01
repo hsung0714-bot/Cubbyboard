@@ -1,48 +1,188 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useStore } from 'zustand';
+import {
+  closestCenter,
+  DndContext,
+  DragOverlay,
+  PointerSensor,
+  pointerWithin,
+  useSensor,
+  useSensors,
+  type Active,
+  type CollisionDetection,
+  type DragEndEvent,
+  type DragOverEvent,
+  type Over,
+} from '@dnd-kit/core';
+import { rectSortingStrategy, SortableContext } from '@dnd-kit/sortable';
 import { appStore } from '../../runtime/state';
+import type { Controller } from '../../runtime/controller';
 import { displayNumbers } from '../../core/order';
-import { UNSORTED_ID } from '../../core/model';
+import { UNSORTED_ID, type ConversationLayout } from '../../core/model';
+import {
+  createGroup,
+  deleteGroup,
+  moveBlock,
+  moveGroup,
+  renameGroup,
+  sortGroupByConversation,
+} from '../../core/layout-ops';
 import { BlockCard } from './BlockCard';
+import { Column, ColumnBody, ColumnHead, colId, type BlockView } from './Column';
 
-export function Board({ onJump }: { onJump: (id: string) => void }) {
+type DragData = { type: 'block' | 'column'; groupId: string };
+const dataOf = (x: Active | Over | null) => x?.data.current as DragData | undefined;
+const groupOf = (l: ConversationLayout, blockId: string) => l.groups.find((g) => g.blockIds.includes(blockId));
+
+/**
+ * 블록이면: 포인터 아래 열을 찾고, 그 열 안에서 가장 가까운 블록(빈 열이면 열 자체).
+ * 열이면: 미분류를 뺀 열들 중 가장 가까운 것.
+ */
+const collision: CollisionDetection = (args) => {
+  const containers = args.droppableContainers;
+  if (dataOf(args.active)?.type === 'column') {
+    return closestCenter({
+      ...args,
+      droppableContainers: containers.filter((c) => {
+        const d = c.data.current as DragData | undefined;
+        return d?.type === 'column' && d.groupId !== UNSORTED_ID;
+      }),
+    });
+  }
+  const columns = containers.filter((c) => (c.data.current as DragData | undefined)?.type === 'column');
+  const [col] = pointerWithin({ ...args, droppableContainers: columns });
+  if (!col) return [];
+  const groupId = (containers.find((c) => c.id === col.id)?.data.current as DragData).groupId;
+  const blocks = containers.filter((c) => {
+    const d = c.data.current as DragData | undefined;
+    return d?.type === 'block' && d.groupId === groupId;
+  });
+  return blocks.length ? closestCenter({ ...args, droppableContainers: blocks }) : [col];
+};
+
+export function Board({ controller }: { controller: Controller }) {
   const layout = useStore(appStore, (s) => s.layout);
   const renderedIds = useStore(appStore, (s) => s.renderedIds);
   const jumpingId = useStore(appStore, (s) => s.jumpingId);
+  const scanning = useStore(appStore, (s) => s.scanProgress !== null);
 
+  // 드래그 중엔 로컬 미리보기만 바꾸고, 드롭할 때 한 번 커밋한다
+  const [preview, setPreview] = useState<ConversationLayout | null>(null);
+  const [active, setActive] = useState<{ id: string; type: DragData['type'] } | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
+
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }));
   const numbers = useMemo(() => (layout ? displayNumbers(layout.blocks) : new Map<string, number>()), [layout]);
   const rendered = useMemo(() => new Set(renderedIds), [renderedIds]);
-  if (!layout) return null;
+  const shown = preview ?? layout;
+  if (!layout || !shown) return null;
+
+  const view: BlockView = { blocks: shown.blocks, numbers, rendered, jumpingId, onJump: controller.jump };
+  const update = controller.updateLayout;
+
+  function onDragOver({ active, over }: DragOverEvent) {
+    const overData = dataOf(over);
+    if (dataOf(active)?.type !== 'block' || !over || !overData) return;
+    const id = String(active.id);
+    setPreview((p) => {
+      if (!p) return p;
+      const from = groupOf(p, id);
+      const to = p.groups.find((g) => g.id === overData.groupId);
+      if (!from || !to || from === to) return p;
+      const index = overData.type === 'block' ? to.blockIds.indexOf(String(over.id)) : to.blockIds.length;
+      return moveBlock(p, id, to.id, index, p.updatedAt);
+    });
+  }
+
+  function onDragEnd({ active, over }: DragEndEvent) {
+    const p = preview;
+    const data = dataOf(active);
+    const overData = dataOf(over);
+    setPreview(null);
+    setActive(null);
+    if (!p || !over || !data || !overData) return;
+
+    if (data.type === 'column') {
+      update((l) => {
+        const to = l.groups.findIndex((g) => g.id === overData.groupId);
+        return to < 0 ? l : moveGroup(l, data.groupId, to);
+      });
+      return;
+    }
+    const id = String(active.id);
+    const to = groupOf(p, id);
+    if (!to) return;
+    const overIndex = overData.type === 'block' ? to.blockIds.indexOf(String(over.id)) : -1;
+    const index = overIndex >= 0 ? overIndex : to.blockIds.indexOf(id);
+    update((l) => moveBlock(l, id, to.id, index));
+  }
+
+  function addGroup() {
+    const id = `g-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+    update((l) => createGroup(l, '새 그룹', id));
+    setEditingId(id);
+  }
+
+  const activeGroup = active?.type === 'column' ? shown.groups.find((g) => colId(g.id) === active.id) : undefined;
+  const activeBlock = active?.type === 'block' ? shown.blocks[active.id] : undefined;
 
   return (
-    <div className="bn-board">
-      <div className="bn-columns">
-        {layout.groups.map((group) => (
-          <section key={group.id} className={`bn-column${group.id === UNSORTED_ID ? ' is-unsorted' : ''}`}>
-            <header className="bn-column-head">
-              <span className="bn-column-name">{group.name}</span>
-              <span className="bn-column-count">{group.blockIds.length}</span>
-            </header>
-            <div className="bn-column-body">
-              {group.blockIds.length === 0 && <div className="bn-column-empty">비어 있어요</div>}
-              {group.blockIds.map((id) => {
-                const block = layout.blocks[id];
-                if (!block) return null;
-                return (
-                  <BlockCard
-                    key={id}
-                    block={block}
-                    number={numbers.get(id) ?? 0}
-                    onScreen={rendered.has(id)}
-                    jumping={jumpingId === id}
-                    onClick={() => onJump(id)}
-                  />
-                );
-              })}
-            </div>
-          </section>
-        ))}
+    <DndContext
+      sensors={sensors}
+      collisionDetection={collision}
+      onDragStart={(e) => {
+        setPreview(layout);
+        setActive({ id: String(e.active.id), type: dataOf(e.active)!.type });
+      }}
+      onDragOver={onDragOver}
+      onDragEnd={onDragEnd}
+      onDragCancel={() => {
+        setPreview(null);
+        setActive(null);
+      }}
+    >
+      <div className={`bn-board${scanning ? ' is-scanning' : ''}`}>
+        <div className="bn-columns">
+          <SortableContext items={shown.groups.map((g) => colId(g.id))} strategy={rectSortingStrategy}>
+            {shown.groups.map((group) => (
+              <Column
+                key={group.id}
+                group={group}
+                view={view}
+                editing={editingId === group.id}
+                onEdit={(on) => setEditingId(on ? group.id : null)}
+                onRename={(name) => {
+                  update((l) => renameGroup(l, group.id, name));
+                  setEditingId(null);
+                }}
+                onSort={() => update((l) => sortGroupByConversation(l, group.id))}
+                onDelete={() => update((l) => deleteGroup(l, group.id))}
+              />
+            ))}
+          </SortableContext>
+          <button className="bn-column bn-add-column" onClick={addGroup}>
+            + 새 그룹
+          </button>
+        </div>
       </div>
-    </div>
+      {/* 보드(Shadow root) 안에 렌더링해야 스타일이 유지된다. .bn-board 밖에 둬서 container 격리에 갇히지 않게 */}
+      <DragOverlay>
+        {activeBlock && (
+          <BlockCard
+            className="is-overlay"
+            block={activeBlock}
+            number={numbers.get(activeBlock.id) ?? 0}
+            onScreen={rendered.has(activeBlock.id)}
+            jumping={false}
+          />
+        )}
+        {activeGroup && (
+          <section className={`bn-column is-overlay${activeGroup.id === UNSORTED_ID ? ' is-unsorted' : ''}`}>
+            <ColumnHead group={activeGroup} />
+            <ColumnBody group={activeGroup} view={view} sortable={false} />
+          </section>
+        )}
+      </DragOverlay>
+    </DndContext>
   );
 }

@@ -10,6 +10,8 @@ interface Props {
   count: number;
   onChange: (patch: Partial<WindowState>) => void;
   onClose: () => void;
+  /** 헤더 오른쪽 버튼들 */
+  actions?: ReactNode;
   children: ReactNode;
 }
 
@@ -26,7 +28,7 @@ function clamp(r: Rect): Rect {
   return { x, y, width, height };
 }
 
-export function FloatingWindow({ state, count, onChange, onClose, children }: Props) {
+export function FloatingWindow({ state, count, onChange, onClose, actions, children }: Props) {
   // 드래그 중엔 로컬 상태만 바꾸고, 손을 뗄 때 한 번 저장한다
   const [rect, setRect] = useState<Rect>(() => clamp(state));
   const rectRef = useRef(rect);
@@ -84,6 +86,7 @@ export function FloatingWindow({ state, count, onChange, onClose, children }: Pr
         <span className="bn-title">Cubby</span>
         <span className="bn-count">{count}</span>
         <span className="bn-spacer" />
+        {actions}
         <button className="bn-icon-btn" onClick={onClose} aria-label="닫기 (Alt+B로 다시 열기)" title="닫기 (Alt+B)">
           <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
             <path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />

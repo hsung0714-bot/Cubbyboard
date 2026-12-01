@@ -18,6 +18,8 @@ export interface AppState {
   dark: boolean;
   jumpingId: string | null;
   toast: string | null;
+  /** 전체 불러오기 진행률(0~1). 스캔 중이 아니면 null */
+  scanProgress: number | null;
 }
 
 export const appStore = createStore<AppState>(() => ({
@@ -29,6 +31,7 @@ export const appStore = createStore<AppState>(() => ({
   dark: false,
   jumpingId: null,
   toast: null,
+  scanProgress: null,
 }));
 
 let toastTimer: ReturnType<typeof setTimeout> | undefined;
