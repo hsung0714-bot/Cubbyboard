@@ -236,26 +236,36 @@ export function Board({ controller, matches, focusGroup, onFocusGroupDone }: Pro
       >
         <div className="bn-columns">
           <SortableContext items={shown.groups.map((g) => colId(g.id))} strategy={rectSortingStrategy}>
-            {shown.groups.map((group, i) => (
-              <Column
-                key={group.id}
-                group={group}
-                view={view}
-                editing={editingId === group.id}
-                onEdit={(on) => setEditingId(on ? group.id : null)}
-                onRename={(name) => {
-                  update((l) => renameGroup(l, group.id, name));
-                  setEditingId(null);
-                }}
-                onSort={() => update((l) => sortGroupByConversation(l, group.id))}
-                onDelete={() => update((l) => deleteGroup(l, group.id))}
-                onMove={(by) =>
-                  update((l) => placeGroup(l, group.id, { newLane: findGroup(l.lanes, group.id)!.lane + (by > 0 ? 2 : -1) }))
-                }
-                onColor={(color) => update((l) => setGroupColor(l, group.id, color))}
-                first={i === 0}
-                last={i === shown.groups.length - 1}
-              />
+            {shown.lanes.map((lane, li) => (
+              // 레인 = 세로 줄. 그룹이 여럿이면 각 그룹에 최대 높이를 주고 그룹 안에서 스크롤
+              <div key={li} className={`bn-lane${lane.length > 1 ? ' is-multi' : ''}`} data-lane={li}>
+                {lane.map((groupId) => {
+                  const group = shown.groups.find((g) => g.id === groupId)!;
+                  return (
+                    <Column
+                      key={group.id}
+                      group={group}
+                      view={view}
+                      editing={editingId === group.id}
+                      onEdit={(on) => setEditingId(on ? group.id : null)}
+                      onRename={(name) => {
+                        update((l) => renameGroup(l, group.id, name));
+                        setEditingId(null);
+                      }}
+                      onSort={() => update((l) => sortGroupByConversation(l, group.id))}
+                      onDelete={() => update((l) => deleteGroup(l, group.id))}
+                      onMove={(by) =>
+                        update((l) =>
+                          placeGroup(l, group.id, { newLane: findGroup(l.lanes, group.id)!.lane + (by > 0 ? 2 : -1) }),
+                        )
+                      }
+                      onColor={(color) => update((l) => setGroupColor(l, group.id, color))}
+                      first={li === 0}
+                      last={li === shown.lanes.length - 1}
+                    />
+                  );
+                })}
+              </div>
             ))}
           </SortableContext>
           <button className="bn-column bn-add-column" onClick={addGroup}>
