@@ -6,7 +6,8 @@ import { searchBlocks } from '../core/query';
 import type { ConversationLayout } from '../core/model';
 import { FloatingWindow } from './window/FloatingWindow';
 import { Board } from './board/Board';
-import { REPORT_URL } from './constants';
+import { REPORT_ACCESS_KEY } from '../runtime/report';
+import { ReportForm } from './ReportForm';
 import { useOutsideClose } from './useOutsideClose';
 
 export function App({ controller }: { controller: Controller }) {
@@ -206,6 +207,8 @@ const reload = () => location.reload();
 
 function Body({ status, controller, ...boardProps }: BodyProps) {
   const [waitedLong, setWaitedLong] = useState(false);
+  const [reporting, setReporting] = useState(false);
+  const site = useStore(appStore, (s) => s.site);
   useEffect(() => {
     setWaitedLong(false);
     if (status !== 'waiting') return;
@@ -223,12 +226,13 @@ function Body({ status, controller, ...boardProps }: BodyProps) {
         <Empty title="질문을 찾는 중…" text="대화가 로딩되면 블록이 나타나요." />
       );
     case 'not-found':
+      if (reporting) return <ReportForm site={site ?? location.hostname} onClose={() => setReporting(false)} />;
       return (
         <Empty
           title="질문을 찾지 못했어요"
           text="새로고침해도 그대로면 사이트 구조가 바뀐 것 같아요. 알려주시면 빠르게 고칠게요."
           button={{ label: '새로고침', onClick: reload }}
-          action={REPORT_URL ? { label: '제보하기', href: REPORT_URL } : undefined}
+          action={REPORT_ACCESS_KEY ? { label: '제보하기', onClick: () => setReporting(true) } : undefined}
         />
       );
     default:
@@ -244,7 +248,7 @@ function Empty({
 }: {
   title: string;
   text: string;
-  action?: { label: string; href: string };
+  action?: { label: string; onClick: () => void };
   button?: { label: string; onClick: () => void };
 }) {
   return (
@@ -259,9 +263,9 @@ function Empty({
             </button>
           )}
           {action && (
-            <a className="bn-empty-action" href={action.href} target="_blank" rel="noreferrer">
+            <button className="bn-empty-action" onClick={action.onClick}>
               {action.label}
-            </a>
+            </button>
           )}
         </div>
       )}
