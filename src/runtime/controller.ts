@@ -88,8 +88,14 @@ export function createController(ctx: ContentScriptContext): Controller {
 
   /** 지금 렌더링된 질문을 병합하고, 그 ID들을 돌려준다 */
   function sync(): string[] {
+    if (!adapter) return [];
+    // 새 대화(/new)처럼 배치가 없는 상태에서도 주소 변경을 놓치지 않게 먼저 확인
+    if (adapter.getConversationId(new URL(location.href)) !== conversationId) {
+      void onLocation();
+      return [];
+    }
     const layout = getLayout();
-    if (!adapter || !layout) return [];
+    if (!layout) return [];
     const rendered = adapter.getRenderedQuestions();
     if (rendered.length === 0) return [];
 
@@ -122,9 +128,13 @@ export function createController(ctx: ContentScriptContext): Controller {
 
   // ---------- 대화 전환 ----------
 
-  async function onLocation() {
+  /**
+   * url: wxt:locationchange가 준 새 주소. Navigation API의 navigate 이벤트는 주소가 바뀌기 "전"에 와서
+   * 그때 location.href를 읽으면 아직 이전 주소다(새 대화에서 첫 질문 뒤 블록이 안 생기던 원인).
+   */
+  async function onLocation(url = new URL(location.href)) {
     if (!adapter) return;
-    const id = adapter.getConversationId(new URL(location.href));
+    const id = adapter.getConversationId(url);
     if (id === conversationId) return;
 
     flushSaves();
@@ -174,7 +184,7 @@ export function createController(ctx: ContentScriptContext): Controller {
       // 스크롤만 해도 Claude는 렌더링이 바뀌지만, 위치(approxPos) 갱신을 위해 스크롤도 본다
       ctx.addEventListener(window, 'scroll', scheduleSync, { capture: true, passive: true });
       // SPA 이동 감지는 이중으로: wxt:locationchange(폴링이라 늦을 수 있음) + popstate + sync 안의 주소 확인
-      ctx.addEventListener(window, 'wxt:locationchange', () => void onLocation());
+      ctx.addEventListener(window, 'wxt:locationchange', (e) => void onLocation(e.newUrl));
       ctx.addEventListener(window, 'popstate', () => void onLocation());
       ctx.addEventListener(window, 'pagehide', flushSaves);
 

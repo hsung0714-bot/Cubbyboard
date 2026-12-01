@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from 'zustand';
 import { appStore } from '../runtime/state';
 import type { Controller } from '../runtime/controller';
@@ -199,17 +199,35 @@ function GroupChips({ layout, onPick }: { layout: ConversationLayout; onPick: (g
 
 type BodyProps = { status: string; controller: Controller } & Omit<Parameters<typeof Board>[0], 'controller'>;
 
+const NEW_CHAT_TEXT = '질문을 보내면 블록이 생겨요. 블록이 나타나지 않으면 새로고침해 주세요.';
+/** 대화 주소는 생겼는데 이만큼 지나도 블록이 없으면 새로고침 안내 */
+const WAITING_HINT_MS = 4000;
+const reload = () => location.reload();
+
 function Body({ status, controller, ...boardProps }: BodyProps) {
+  const [waitedLong, setWaitedLong] = useState(false);
+  useEffect(() => {
+    setWaitedLong(false);
+    if (status !== 'waiting') return;
+    const t = setTimeout(() => setWaitedLong(true), WAITING_HINT_MS);
+    return () => clearTimeout(t);
+  }, [status]);
+
   switch (status) {
     case 'no-conversation':
-      return <Empty title="새 대화" text="질문을 보내면 여기에 블록이 생겨요." />;
+      return <Empty title="새 대화" text={NEW_CHAT_TEXT} button={{ label: '새로고침', onClick: reload }} />;
     case 'waiting':
-      return <Empty title="질문을 찾는 중…" text="대화가 로딩되면 블록이 나타나요." />;
+      return waitedLong ? (
+        <Empty title="블록을 기다리는 중…" text={NEW_CHAT_TEXT} button={{ label: '새로고침', onClick: reload }} />
+      ) : (
+        <Empty title="질문을 찾는 중…" text="대화가 로딩되면 블록이 나타나요." />
+      );
     case 'not-found':
       return (
         <Empty
           title="질문을 찾지 못했어요"
-          text="사이트 구조가 바뀐 것 같아요. 알려주시면 빠르게 고칠게요."
+          text="새로고침해도 그대로면 사이트 구조가 바뀐 것 같아요. 알려주시면 빠르게 고칠게요."
+          button={{ label: '새로고침', onClick: reload }}
           action={REPORT_URL ? { label: '제보하기', href: REPORT_URL } : undefined}
         />
       );
@@ -218,15 +236,34 @@ function Body({ status, controller, ...boardProps }: BodyProps) {
   }
 }
 
-function Empty({ title, text, action }: { title: string; text: string; action?: { label: string; href: string } }) {
+function Empty({
+  title,
+  text,
+  action,
+  button,
+}: {
+  title: string;
+  text: string;
+  action?: { label: string; href: string };
+  button?: { label: string; onClick: () => void };
+}) {
   return (
     <div className="bn-empty">
       <div className="bn-empty-title">{title}</div>
       <div className="bn-empty-text">{text}</div>
-      {action && (
-        <a className="bn-empty-action" href={action.href} target="_blank" rel="noreferrer">
-          {action.label}
-        </a>
+      {(button || action) && (
+        <div className="bn-empty-actions">
+          {button && (
+            <button className="bn-empty-button" onClick={button.onClick}>
+              {button.label}
+            </button>
+          )}
+          {action && (
+            <a className="bn-empty-action" href={action.href} target="_blank" rel="noreferrer">
+              {action.label}
+            </a>
+          )}
+        </div>
       )}
     </div>
   );
