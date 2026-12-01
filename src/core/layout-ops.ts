@@ -1,11 +1,13 @@
 import { UNSORTED_ID, type BlockMeta, type ConversationLayout, type Group } from './model';
+import { normalizeLanes } from './lanes';
 
 // 사용자가 배치를 바꾸는 순수 함수들. 바뀌면 updatedAt을 갱신한 새 객체, 변화가 없으면 같은 객체를 반환한다.
 
 const clamp = (n: number, min: number, max: number) => Math.min(Math.max(n, min), max);
 
+/** 새 그룹은 맨 오른쪽 새 레인으로, 지운 그룹은 레인에서 빠진다(normalizeLanes) */
 function withGroups(layout: ConversationLayout, groups: Group[], now: number): ConversationLayout {
-  return { ...layout, groups, updatedAt: now };
+  return normalizeLanes({ ...layout, groups, updatedAt: now });
 }
 
 export function createGroup(layout: ConversationLayout, name: string, id: string, now = Date.now()): ConversationLayout {
@@ -52,18 +54,6 @@ export function moveBlock(
     if (g === from) return { ...g, blockIds: g.blockIds.filter((id) => id !== blockId) };
     return g;
   });
-  return withGroups(layout, groups, now);
-}
-
-/** 열 순서 변경. 미분류도 옮길 수 있다. toIndex가 범위 밖이면 양끝으로 맞춘다 */
-export function moveGroup(layout: ConversationLayout, groupId: string, toIndex: number, now = Date.now()): ConversationLayout {
-  const from = layout.groups.findIndex((g) => g.id === groupId);
-  if (from < 0) return layout;
-  const index = clamp(toIndex, 0, layout.groups.length - 1);
-  if (index === from) return layout;
-  const groups = [...layout.groups];
-  const [moved] = groups.splice(from, 1);
-  groups.splice(index, 0, moved!);
   return withGroups(layout, groups, now);
 }
 

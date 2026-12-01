@@ -23,7 +23,6 @@ import {
   createGroup,
   deleteGroup,
   moveBlock,
-  moveGroup,
   renameBlock,
   renameGroup,
   setBlockColor,
@@ -32,6 +31,7 @@ import {
   togglePin,
 } from '../../core/layout-ops';
 import { pinnedIds } from '../../core/query';
+import { findGroup, placeGroup } from '../../core/lanes';
 import { BlockCard } from './BlockCard';
 import { cardProps, Column, ColumnBody, ColumnHead, colId, columnColor, type BlockView } from './Column';
 
@@ -166,8 +166,9 @@ export function Board({ controller, matches, focusGroup, onFocusGroupDone }: Pro
 
     if (data.type === 'column') {
       update((l) => {
-        const to = l.groups.findIndex((g) => g.id === overData.groupId);
-        return to < 0 ? l : moveGroup(l, data.groupId, to);
+        const from = findGroup(l.lanes, data.groupId);
+        const to = findGroup(l.lanes, overData.groupId);
+        return from && to ? placeGroup(l, data.groupId, { newLane: to.lane + (to.lane > from.lane ? 1 : 0) }) : l;
       });
       return;
     }
@@ -248,7 +249,9 @@ export function Board({ controller, matches, focusGroup, onFocusGroupDone }: Pro
                 }}
                 onSort={() => update((l) => sortGroupByConversation(l, group.id))}
                 onDelete={() => update((l) => deleteGroup(l, group.id))}
-                onMove={(by) => update((l) => moveGroup(l, group.id, l.groups.findIndex((g) => g.id === group.id) + by))}
+                onMove={(by) =>
+                  update((l) => placeGroup(l, group.id, { newLane: findGroup(l.lanes, group.id)!.lane + (by > 0 ? 2 : -1) }))
+                }
                 onColor={(color) => update((l) => setGroupColor(l, group.id, color))}
                 first={i === 0}
                 last={i === shown.groups.length - 1}

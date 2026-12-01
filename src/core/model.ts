@@ -35,8 +35,10 @@ export interface ConversationLayout {
   version: 1;
   site: SiteId;
   conversationId: string;
-  /** 열 순서 = 배열 순서. 미분류(UNSORTED_ID)도 어느 위치에나 올 수 있다 */
+  /** 그룹 데이터. 순서는 항상 lanes를 왼→오, 위→아래로 펼친 순서와 같다(normalizeLanes가 맞춤) */
   groups: Group[];
+  /** 그룹 배치의 원본. 바깥 = 레인(왼→오), 안쪽 = 그 레인의 그룹(위→아래). 미분류도 어느 레인에나 올 수 있다 */
+  lanes: string[][];
   blocks: Record<string, BlockMeta>;
   lastFullScanAt?: number;
   updatedAt: number;
@@ -94,6 +96,7 @@ export function createLayout(site: SiteId, conversationId: string, now: number):
     site,
     conversationId,
     groups: [{ id: UNSORTED_ID, name: '미분류', blockIds: [] }],
+    lanes: [[UNSORTED_ID]],
     blocks: {},
     updatedAt: now,
   };

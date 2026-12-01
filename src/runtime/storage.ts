@@ -7,6 +7,7 @@ import {
   type WindowState,
 } from '../core/model';
 import { migrateWindow } from '../core/window';
+import { normalizeLanes } from '../core/lanes';
 import { parseSettings, type Settings } from '../core/settings';
 
 const WINDOW_KEY = 'window';
@@ -17,7 +18,8 @@ export async function loadLayout(site: SiteId, conversationId: string): Promise<
   const key = layoutKey(site, conversationId);
   const got = await browser.storage.local.get(key);
   const saved = got[key] as ConversationLayout | undefined;
-  return saved?.version === 1 ? saved : createLayout(site, conversationId, Date.now());
+  // lanes가 없는 예전 배치는 그룹 하나 = 레인 하나로, 손상된 lanes는 복구
+  return saved?.version === 1 ? normalizeLanes(saved) : createLayout(site, conversationId, Date.now());
 }
 
 const pending = new Map<string, { timer: ReturnType<typeof setTimeout>; value: unknown }>();
@@ -81,7 +83,8 @@ export function onLayoutChanged(cb: (key: string, value: ConversationLayout | un
   const listener = (changes: Record<string, { newValue?: unknown }>, area: string) => {
     if (area !== 'local') return;
     for (const [key, change] of Object.entries(changes)) {
-      if (key.startsWith('layout:')) cb(key, change.newValue as ConversationLayout | undefined);
+      const value = change.newValue as ConversationLayout | undefined;
+      if (key.startsWith('layout:')) cb(key, value?.version === 1 ? normalizeLanes(value) : value);
     }
   };
   browser.storage.onChanged.addListener(listener);
