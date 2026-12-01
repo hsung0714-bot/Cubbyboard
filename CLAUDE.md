@@ -45,3 +45,5 @@ npm run build    # .output/chrome-mv3 에 빌드
 
 - 기능 브랜치에서 작업하고 PR로 올린다. main에 직접 push하지 않는다.
 - 설계 원칙과 충돌하는 결정이 필요하면 임의로 정하지 말고 먼저 물어본다.
+- 읽거나 저장하는 데이터, 권한, 접근 사이트가 바뀌면 `docs/privacy.md`와 `store/listing.md`(개인정보 탭 문구)를 같은 PR에서 함께 고친다.
+- 확장 이름·설명은 `public/_locales/{ko,en}/messages.json`에 있다. 설명은 132자 이내.
