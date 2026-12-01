@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { reportContext, sendReport } from '../runtime/report';
+import { REPORT_ACCESS_KEY, reportContext, sendReport } from '../runtime/report';
 
 type Phase = 'editing' | 'sending' | 'sent' | 'failed';
 
@@ -71,7 +71,9 @@ export function ReportForm({ site, onClose }: { site: string; onClose: () => voi
       </p>
       {phase === 'failed' && (
         <p className="bn-report-error" role="alert">
-          보내지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.
+          {REPORT_ACCESS_KEY
+            ? '보내지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.'
+            : '아직 전송 설정(Web3Forms 키)이 안 돼 있어서 보낼 수 없어요.'}
         </p>
       )}
       <div className="bn-empty-actions">
