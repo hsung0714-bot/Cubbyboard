@@ -1,0 +1,18 @@
+{
+  "extName": {
+    "message": "Cubby",
+    "description": "Extension name"
+  },
+  "extDescription": {
+    "message": "See every question in your Claude, ChatGPT or Gemini chat as a block. Sort them into groups, then click one to jump right back.",
+    "description": "Store summary and extensions page description (max 132 chars)"
+  },
+  "actionTitle": {
+    "message": "Open/close Cubby",
+    "description": "Toolbar icon tooltip"
+  },
+  "commandToggle": {
+    "message": "Open/close the Cubby board",
+    "description": "Keyboard shortcut description"
+  }
+}

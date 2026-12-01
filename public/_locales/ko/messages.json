@@ -1,0 +1,18 @@
+{
+  "extName": {
+    "message": "Cubby",
+    "description": "확장 이름"
+  },
+  "extDescription": {
+    "message": "Claude·ChatGPT·Gemini에서 한 질문을 블록으로 모아 보여줘요. 그룹으로 칸칸이 정리하고, 클릭하면 그 질문으로 바로 이동해요.",
+    "description": "스토어 요약·확장 관리 페이지 설명 (132자 이내)"
+  },
+  "actionTitle": {
+    "message": "Cubby 열기/닫기",
+    "description": "툴바 아이콘 툴팁"
+  },
+  "commandToggle": {
+    "message": "Cubby 보드 열기/닫기",
+    "description": "단축키 설명"
+  }
+}
