@@ -40,7 +40,7 @@ const groupOf = (l: ConversationLayout, blockId: string) => l.groups.find((g) =>
 
 /**
  * 블록이면: 포인터 아래 열을 찾고, 그 열 안에서 가장 가까운 블록(빈 열이면 열 자체).
- * 열이면: 미분류를 뺀 열들 중 가장 가까운 것.
+ * 열이면: 열들 중 가장 가까운 것.
  */
 const collision: CollisionDetection = (args) => {
   const containers = args.droppableContainers;
@@ -49,7 +49,7 @@ const collision: CollisionDetection = (args) => {
       ...args,
       droppableContainers: containers.filter((c) => {
         const d = c.data.current as DragData | undefined;
-        return d?.type === 'column' && d.groupId !== UNSORTED_ID;
+        return d?.type === 'column';
       }),
     });
   }
@@ -234,7 +234,7 @@ export function Board({ controller, matches, focusGroup, onFocusGroupDone }: Pro
       >
         <div className="bn-columns">
           <SortableContext items={shown.groups.map((g) => colId(g.id))} strategy={rectSortingStrategy}>
-            {shown.groups.map((group) => (
+            {shown.groups.map((group, i) => (
               <Column
                 key={group.id}
                 group={group}
@@ -247,6 +247,9 @@ export function Board({ controller, matches, focusGroup, onFocusGroupDone }: Pro
                 }}
                 onSort={() => update((l) => sortGroupByConversation(l, group.id))}
                 onDelete={() => update((l) => deleteGroup(l, group.id))}
+                onMove={(by) => update((l) => moveGroup(l, group.id, l.groups.findIndex((g) => g.id === group.id) + by))}
+                first={i === 0}
+                last={i === shown.groups.length - 1}
               />
             ))}
           </SortableContext>

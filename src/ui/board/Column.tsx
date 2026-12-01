@@ -40,15 +40,18 @@ interface Props {
   onRename: (name: string) => void;
   onSort: () => void;
   onDelete: () => void;
+  /** 열을 by(-1 왼쪽, +1 오른쪽)만큼 옮긴다 */
+  onMove: (by: -1 | 1) => void;
+  first: boolean;
+  last: boolean;
 }
 
-export function Column({ group, view, editing, onEdit, onRename, onSort, onDelete }: Props) {
+export function Column({ group, view, editing, onEdit, onRename, onSort, onDelete, onMove, first, last }: Props) {
   const unsorted = group.id === UNSORTED_ID;
   const { setNodeRef, setActivatorNodeRef, attributes, listeners, transform, transition, isDragging } = useSortable({
     id: colId(group.id),
     data: { type: 'column', groupId: group.id },
-    // 미분류는 끌 수 없지만 블록을 떨어뜨릴 곳으로는 남긴다
-    disabled: { draggable: unsorted || editing, droppable: false },
+    disabled: { draggable: editing, droppable: false },
   });
 
   return (
@@ -65,7 +68,9 @@ export function Column({ group, view, editing, onEdit, onRename, onSort, onDelet
         onRename={onRename}
         onSort={onSort}
         onDelete={onDelete}
-        handle={unsorted ? undefined : { ref: setActivatorNodeRef, ...attributes, ...listeners }}
+        onMoveLeft={first ? undefined : () => onMove(-1)}
+        onMoveRight={last ? undefined : () => onMove(1)}
+        handle={{ ref: setActivatorNodeRef, ...attributes, ...listeners }}
       />
       <ColumnBody group={group} view={view} />
     </section>
@@ -130,11 +135,14 @@ interface HeadProps {
   onRename?: (name: string) => void;
   onSort?: () => void;
   onDelete?: () => void;
-  /** 열을 끄는 손잡이 속성 (미분류는 없음) */
+  /** 없으면(맨 끝) 메뉴 항목을 숨긴다 */
+  onMoveLeft?: () => void;
+  onMoveRight?: () => void;
+  /** 열을 끄는 손잡이 속성 (드래그 미리보기엔 없음) */
   handle?: Record<string, unknown> & { ref: (el: HTMLElement | null) => void };
 }
 
-export function ColumnHead({ group, editing, onEdit, onRename, onSort, onDelete, handle }: HeadProps) {
+export function ColumnHead({ group, editing, onEdit, onRename, onSort, onDelete, onMoveLeft, onMoveRight, handle }: HeadProps) {
   const unsorted = group.id === UNSORTED_ID;
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -147,6 +155,11 @@ export function ColumnHead({ group, editing, onEdit, onRename, onSort, onDelete,
 
   return (
     <header className={`bn-column-head${handle ? ' is-draggable' : ''}`} {...handle}>
+      {handle && (
+        <svg className="bn-col-grip" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+          {[4, 8].map((cx) => [2.5, 6, 9.5].map((cy) => <circle key={`${cx}-${cy}`} cx={cx} cy={cy} r="1" />))}
+        </svg>
+      )}
       {editing ? (
         <RenameInput initial={group.name} onDone={(name) => (name === null ? onEdit?.(false) : onRename?.(name))} />
       ) : (
@@ -176,6 +189,16 @@ export function ColumnHead({ group, editing, onEdit, onRename, onSort, onDelete,
               <button role="menuitem" onClick={pick(onSort)}>
                 대화 순서로 정렬
               </button>
+              {onMoveLeft && (
+                <button role="menuitem" onClick={pick(onMoveLeft)}>
+                  ← 왼쪽으로 옮기기
+                </button>
+              )}
+              {onMoveRight && (
+                <button role="menuitem" onClick={pick(onMoveRight)}>
+                  오른쪽으로 옮기기 →
+                </button>
+              )}
               {!unsorted && (
                 <button role="menuitem" className="is-danger" onClick={pick(onDelete)}>
                   그룹 삭제

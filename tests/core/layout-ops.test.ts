@@ -104,13 +104,17 @@ describe('moveGroup', () => {
     expect(order(l)).toEqual([UNSORTED_ID, 'g2', 'g1']);
     expect(l.updatedAt).toBe(5);
   });
-  it('미분류 앞으로는 못 간다(0 이하 → 1)', () => {
-    expect(order(moveGroup(sample(), 'g2', 0, 5))).toEqual([UNSORTED_ID, 'g2', 'g1']);
+  it('다른 그룹을 0번(미분류 앞)으로 옮길 수 있다', () => {
+    expect(order(moveGroup(sample(), 'g2', 0, 5))).toEqual(['g2', UNSORTED_ID, 'g1']);
+    expect(order(moveGroup(sample(), 'g1', -3, 5))).toEqual(['g1', UNSORTED_ID, 'g2']);
     expect(order(moveGroup(sample(), 'g1', 99, 5))).toEqual([UNSORTED_ID, 'g2', 'g1']);
   });
-  it('미분류 이동·없는 id·같은 자리는 그대로', () => {
+  it('미분류도 옮길 수 있다', () => {
+    expect(order(moveGroup(sample(), UNSORTED_ID, 2, 5))).toEqual(['g1', 'g2', UNSORTED_ID]);
+  });
+  it('없는 id·같은 자리는 그대로', () => {
     const s = sample();
-    expect(moveGroup(s, UNSORTED_ID, 2, 5)).toBe(s);
+    expect(moveGroup(s, UNSORTED_ID, 0, 5)).toBe(s);
     expect(moveGroup(s, 'nope', 1, 5)).toBe(s);
     expect(moveGroup(s, 'g1', 1, 5)).toBe(s);
   });

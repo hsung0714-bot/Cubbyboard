@@ -55,11 +55,11 @@ export function moveBlock(
   return withGroups(layout, groups, now);
 }
 
-/** 열 순서 변경. 미분류는 항상 0번에 고정 */
+/** 열 순서 변경. 미분류도 옮길 수 있다. toIndex가 범위 밖이면 양끝으로 맞춘다 */
 export function moveGroup(layout: ConversationLayout, groupId: string, toIndex: number, now = Date.now()): ConversationLayout {
   const from = layout.groups.findIndex((g) => g.id === groupId);
-  if (from < 0 || groupId === UNSORTED_ID) return layout;
-  const index = clamp(toIndex, 1, layout.groups.length - 1);
+  if (from < 0) return layout;
+  const index = clamp(toIndex, 0, layout.groups.length - 1);
   if (index === from) return layout;
   const groups = [...layout.groups];
   const [moved] = groups.splice(from, 1);

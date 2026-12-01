@@ -436,6 +436,16 @@
   cursor: grab;
   touch-action: none;
 }
+/* 끄는 중엔 DragOverlay(.is-overlay)가 grabbing 커서를 맡는다 */
+/* 열 손잡이: 자리는 늘 차지해 hover 때 이름이 밀리지 않게 */
+.bn-col-grip {
+  flex-shrink: 0;
+  fill: var(--bn-text-3);
+  opacity: 0;
+}
+.bn-column-head.is-draggable:hover .bn-col-grip {
+  opacity: 1;
+}
 .bn-column-name {
   flex: 1;
   min-width: 0;

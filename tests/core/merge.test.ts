@@ -3,7 +3,7 @@ import { createLayout, UNSORTED_ID, type ConversationLayout, type RenderedQuesti
 import { inferMissing, mergeRuns, mergeSnapshot, splitRuns } from '../../src/core/merge';
 import { displayNumbers, orderBetween } from '../../src/core/order';
 import { planJump } from '../../src/core/jump';
-import { forgetPositions } from '../../src/core/layout-ops';
+import { createGroup, forgetPositions, moveBlock, moveGroup } from '../../src/core/layout-ops';
 
 const q = (id: string, pos: number, text = `질문 ${id}`, run?: number): RenderedQuestion => ({ id, pos, text, run });
 const r = (run: number, x: RenderedQuestion): RenderedQuestion => ({ ...x, run });
@@ -62,6 +62,17 @@ describe('mergeSnapshot', () => {
     l = mergeSnapshot(l, [q('c', 300), q('d', 400)], 2).layout;
     expect(unsorted(l).slice(0, 3)).toEqual(['c', 'a', 'b']);
     expect(unsorted(l)).toContain('d');
+  });
+
+  it('미분류가 0번이 아니어도 새 질문은 미분류로 들어간다', () => {
+    let l = mergeSnapshot(empty(), [q('a', 100)], 1).layout;
+    l = createGroup(l, '기술', 'g1', 2);
+    l = moveBlock(l, 'a', 'g1', 0, 3);
+    l = moveGroup(l, UNSORTED_ID, 1, 4);
+    expect(l.groups.map((g) => g.id)).toEqual(['g1', UNSORTED_ID]);
+    l = mergeSnapshot(l, [q('a', 100), q('b', 200)], 5).layout;
+    expect(unsorted(l)).toEqual(['b']);
+    expect(l.groups[0]!.blockIds).toEqual(['a']);
   });
 
   it('다른 그룹으로 옮긴 블록은 다시 렌더링돼도 미분류로 돌아오지 않는다', () => {

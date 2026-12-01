@@ -2,7 +2,7 @@
 
 export type SiteId = 'claude' | 'chatgpt' | 'gemini';
 
-/** 미분류 그룹 ID. 항상 groups[0]이고 삭제할 수 없다. */
+/** 미분류 그룹 ID. 새 질문이 들어가는 곳. 삭제·이름 변경은 안 되지만 열 순서는 자유. 위치(인덱스)가 아니라 이 ID로 찾는다. */
 export const UNSORTED_ID = 'unsorted';
 
 /** 미리보기 최대 길이 */
@@ -35,7 +35,7 @@ export interface ConversationLayout {
   version: 1;
   site: SiteId;
   conversationId: string;
-  /** 열 순서 = 배열 순서. groups[0]은 항상 미분류 */
+  /** 열 순서 = 배열 순서. 미분류(UNSORTED_ID)도 어느 위치에나 올 수 있다 */
   groups: Group[];
   blocks: Record<string, BlockMeta>;
   lastFullScanAt?: number;
