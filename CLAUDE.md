@@ -35,6 +35,10 @@ npm run build    # .output/chrome-mv3 에 빌드
 
 사이트별 질문 셀렉터·블록 ID·가상화 여부는 `README.md`의 "사이트 셀렉터" 표를 참고한다.
 
+- Claude와 ChatGPT 모두 가상화된다고 보고 같은 코드 경로로 처리한다(ChatGPT도 긴 대화에서 가상화됨, 스크롤 컨테이너 `.thread-scroll-container`). `virtualized` 플래그로 로직을 가르지 않는다.
+- 연속 구간(run)은 어댑터가 질문·답변 단위 요소 사이의 DOM 빈틈으로 판단한다(`adapters/dom.ts`의 `turnRuns`).
+- 대화 전환 중에는 다른 대화의 질문이 섞이지 않게 `core/switch.ts`의 `decideSync`로 병합 여부를 정한다.
+
 ## 작업 규칙
 
 - 기능 브랜치에서 작업하고 PR로 올린다. main에 직접 push하지 않는다.
