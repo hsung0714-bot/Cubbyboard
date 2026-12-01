@@ -14,7 +14,7 @@ export default defineContentScript({
 
     // Shadow DOM 안에 띄워서 사이트 CSS와 섞이지 않게 한다
     const ui = await createShadowRootUi(ctx, {
-      name: 'block-navigator-board',
+      name: 'cubby-board',
       position: 'inline',
       anchor: 'body',
       append: 'last',

@@ -28,8 +28,8 @@ export function App({ controller }: { controller: Controller }) {
           {toast && <div className="bn-toast" role="status">{toast}</div>}
         </FloatingWindow>
       ) : (
-        <button className="bn-launcher" onClick={() => controller.setWindow({ open: true })} title="블록 보드 열기 (Alt+B)">
-          블록 {count > 0 && <span className="bn-launcher-count">{count}</span>}
+        <button className="bn-launcher" onClick={() => controller.setWindow({ open: true })} title="Cubby 열기 (Alt+B)">
+          Cubby {count > 0 && <span className="bn-launcher-count">{count}</span>}
         </button>
       )}
     </div>

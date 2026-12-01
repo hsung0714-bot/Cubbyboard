@@ -75,13 +75,13 @@ export function FloatingWindow({ state, count, onChange, onClose, children }: Pr
       className="bn-window"
       style={{ left: rect.x, top: rect.y, width: rect.width, height: rect.height }}
       role="dialog"
-      aria-label="블록 보드"
+      aria-label="Cubby 보드"
     >
       <div className="bn-header" onPointerDown={(e) => startPointer(e, 'move')}>
         <svg className="bn-grip" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
           {[3, 7, 11].map((cx) => [4, 10].map((cy) => <circle key={`${cx}-${cy}`} cx={cx} cy={cy} r="1.2" />))}
         </svg>
-        <span className="bn-title">블록 보드</span>
+        <span className="bn-title">Cubby</span>
         <span className="bn-count">{count}</span>
         <span className="bn-spacer" />
         <button className="bn-icon-btn" onClick={onClose} aria-label="닫기 (Alt+B로 다시 열기)" title="닫기 (Alt+B)">

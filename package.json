@@ -1,5 +1,5 @@
 {
-  "name": "ai-chat-block-navigator",
+  "name": "cubby",
   "description": "AI 채팅 질문을 블록으로 정리하고 클릭하면 해당 질문으로 이동하는 크롬 확장",
   "private": true,
   "version": "0.1.0",
