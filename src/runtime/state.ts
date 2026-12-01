@@ -1,0 +1,39 @@
+import { createStore } from 'zustand/vanilla';
+import { DEFAULT_WINDOW, type ConversationLayout, type SiteId, type WindowState } from '../core/model';
+
+export type BoardStatus =
+  | 'unsupported' // 지원하지 않는 사이트
+  | 'no-conversation' // 새 대화 화면 등 대화 ID가 없음
+  | 'waiting' // 질문 요소를 기다리는 중
+  | 'ready'
+  | 'not-found'; // 기다려도 질문을 못 찾음 → 구조 변경 의심
+
+export interface AppState {
+  site: SiteId | null;
+  status: BoardStatus;
+  layout: ConversationLayout | null;
+  /** 지금 DOM에 렌더링된 블록 ID */
+  renderedIds: string[];
+  window: WindowState;
+  dark: boolean;
+  jumpingId: string | null;
+  toast: string | null;
+}
+
+export const appStore = createStore<AppState>(() => ({
+  site: null,
+  status: 'waiting',
+  layout: null,
+  renderedIds: [],
+  window: DEFAULT_WINDOW,
+  dark: false,
+  jumpingId: null,
+  toast: null,
+}));
+
+let toastTimer: ReturnType<typeof setTimeout> | undefined;
+export function showToast(message: string, ms = 2400) {
+  clearTimeout(toastTimer);
+  appStore.setState({ toast: message });
+  toastTimer = setTimeout(() => appStore.setState({ toast: null }), ms);
+}

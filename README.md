@@ -1,0 +1,45 @@
+# AI 대화 블록 네비게이터
+
+AI 채팅(Claude, ChatGPT)의 질문들을 블록으로 보여주고, 사용자가 직접 그룹으로 정리하며, 블록을 클릭하면 해당 질문으로 이동하는 크롬 확장입니다. 데이터는 브라우저 안(`chrome.storage.local`)에만 저장합니다.
+
+현재 상태: **1단계 뼈대** — 떠 있는 보드 창, 미분류 열, 질문 자동 수집, 클릭 이동(Claude 가상화 대응), 사라진 질문 감지.
+
+## 개발
+
+```bash
+npm install
+npm run dev      # 확장이 설치된 크롬이 열리고, 코드 수정 시 자동 반영
+npm test         # core 순수 함수 단위 테스트
+npm run compile  # 타입 검사
+npm run build    # .output/chrome-mv3 에 빌드
+npm run zip      # 배포용 zip
+```
+
+## 직접 설치해서 써보기
+
+1. `npm run build`
+2. 크롬에서 `chrome://extensions` → 오른쪽 위 **개발자 모드** 켜기
+3. **압축해제된 확장 프로그램 로드** → `.output/chrome-mv3` 폴더 선택
+4. claude.ai 또는 chatgpt.com 대화를 열면 오른쪽 위에 보드 창이 뜸
+   - `Alt+B` 또는 툴바 아이콘으로 열기/닫기 (단축키는 `chrome://extensions/shortcuts`에서 변경)
+
+## 구조
+
+```
+entrypoints/
+  background.ts         단축키·아이콘 → 현재 탭에 창 토글 메시지
+  content/index.tsx     어댑터 선택 → 컨트롤러 시작 → Shadow DOM UI 마운트
+src/
+  adapters/             사이트별 DOM 지식 (사이트 구조가 바뀌면 여기만 수정)
+  core/                 순수 함수 (DOM 없음, 단위 테스트 대상)
+  runtime/              DOM·크롬 API와 core를 잇는 층 (동기화, 이동 루프, 저장)
+  ui/                   React (떠 있는 창, 보드)
+tests/core/             vitest
+```
+
+## 사이트 셀렉터 (2026-12-01 확인)
+
+| | 질문 | 블록 ID | 가상화 |
+|---|---|---|---|
+| Claude | `[data-testid="user-message"]` | 조상의 `data-turn-key` | 있음 |
+| ChatGPT | `[data-chatgpt-search-unit-key$=":user"]` (대체: `[data-conversation-role="user"]`) | `data-chatgpt-search-message-ids` | 없음 |

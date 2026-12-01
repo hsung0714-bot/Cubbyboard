@@ -1,0 +1,168 @@
+import type { ContentScriptContext } from 'wxt/utils/content-script-context';
+import { browser } from 'wxt/browser';
+import { pickAdapter, type SiteAdapter } from '../adapters';
+import { mergeRuns, splitRuns } from '../core/merge';
+import { layoutKey, type ConversationLayout, type WindowState } from '../core/model';
+import { appStore, showToast } from './state';
+import { flushSaves, loadLayout, loadWindow, onLayoutChanged, saveLayout, saveWindow } from './storage';
+import { watchTheme } from './theme';
+import { jumpTo } from './jumper';
+
+const SYNC_INTERVAL = 200;
+const NOT_FOUND_AFTER = 10_000;
+
+export interface Controller {
+  start(): Promise<void>;
+  jump(blockId: string): Promise<void>;
+  setWindow(patch: Partial<WindowState>): void;
+  toggleWindow(): void;
+}
+
+/**
+ * runtime의 중심. 대화 전환을 감지하고, DOM 변경 때마다 core의 병합 함수를 돌려
+ * 결과를 상태(appStore)와 저장소에 반영한다.
+ */
+export function createController(ctx: ContentScriptContext): Controller {
+  const adapter: SiteAdapter | null = pickAdapter(new URL(location.href));
+  let conversationId: string | null = null;
+  let syncTimer: ReturnType<typeof setTimeout> | undefined;
+  let notFoundTimer: ReturnType<typeof setTimeout> | undefined;
+  let observer: MutationObserver | null = null;
+  let jumpSignal = { cancelled: false };
+  let loadToken = 0;
+
+  const getLayout = () => appStore.getState().layout;
+
+  function setLayout(layout: ConversationLayout, persist: boolean) {
+    appStore.setState({ layout });
+    if (persist) saveLayout(layout);
+  }
+
+  // ---------- 동기화 ----------
+
+  // 디바운스가 아니라 스로틀: 계속 스크롤하는 동안에도 일정 간격으로 동기화해야
+  // 가상화로 잠깐 그려졌다 사라지는 질문을 놓치지 않는다
+  function scheduleSync() {
+    if (syncTimer !== undefined) return;
+    syncTimer = setTimeout(() => {
+      syncTimer = undefined;
+      sync();
+    }, SYNC_INTERVAL);
+  }
+
+  function sync() {
+    const layout = getLayout();
+    if (!adapter || !layout) return;
+    const rendered = adapter.getRenderedQuestions();
+    if (rendered.length === 0) return;
+
+    clearTimeout(notFoundTimer);
+    const merged = mergeRuns(layout, splitRuns(rendered), Date.now());
+
+    appStore.setState({ status: 'ready', renderedIds: rendered.map((q) => q.id) });
+    if (merged.changed) setLayout({ ...merged.layout, updatedAt: Date.now() }, true);
+  }
+
+  // ---------- 대화 전환 ----------
+
+  async function onLocation() {
+    if (!adapter) return;
+    const id = adapter.getConversationId(new URL(location.href));
+    if (id === conversationId) return;
+
+    flushSaves();
+    jumpSignal.cancelled = true;
+    conversationId = id;
+    clearTimeout(notFoundTimer);
+
+    if (!id) {
+      appStore.setState({ status: 'no-conversation', layout: null, renderedIds: [] });
+      return;
+    }
+
+    const token = ++loadToken;
+    appStore.setState({ status: 'waiting', layout: null, renderedIds: [] });
+    const layout = await loadLayout(adapter.site, id);
+    if (token !== loadToken) return; // 그사이 다른 대화로 이동함
+    appStore.setState({ layout });
+    sync();
+
+    notFoundTimer = setTimeout(() => {
+      if (appStore.getState().status === 'waiting') appStore.setState({ status: 'not-found' });
+    }, NOT_FOUND_AFTER);
+  }
+
+  // ---------- 공개 API ----------
+
+  const api: Controller = {
+    async start() {
+      appStore.setState({ site: adapter?.site ?? null, window: await loadWindow() });
+      if (!adapter) {
+        appStore.setState({ status: 'unsupported' });
+        return;
+      }
+
+      const stopTheme = watchTheme((dark) => appStore.setState({ dark }));
+      ctx.onInvalidated(stopTheme);
+
+      // 새 질문, 스트리밍, 가상화로 인한 렌더링 변화 전부 여기로 들어온다
+      observer = new MutationObserver(scheduleSync);
+      observer.observe(document.body, { childList: true, subtree: true });
+      ctx.onInvalidated(() => observer?.disconnect());
+
+      // 스크롤만 해도 Claude는 렌더링이 바뀌지만, 위치(approxPos) 갱신을 위해 스크롤도 본다
+      ctx.addEventListener(window, 'scroll', scheduleSync, { capture: true, passive: true });
+      ctx.addEventListener(window, 'wxt:locationchange', () => void onLocation());
+      ctx.addEventListener(window, 'pagehide', flushSaves);
+
+      // 다른 탭에서 같은 대화를 바꾼 경우: 더 최신이면 반영
+      const stopSync = onLayoutChanged((key, value) => {
+        const current = getLayout();
+        if (!current || !value || key !== layoutKey(current.site, current.conversationId)) return;
+        if (value.updatedAt > current.updatedAt) setLayout(value, false);
+      });
+      ctx.onInvalidated(stopSync);
+
+      // 툴바 아이콘·단축키
+      const onMessage = (msg: unknown) => {
+        if ((msg as { type?: string })?.type === 'toggle-board') api.toggleWindow();
+      };
+      browser.runtime.onMessage.addListener(onMessage);
+      ctx.onInvalidated(() => browser.runtime.onMessage.removeListener(onMessage));
+
+      await onLocation();
+    },
+
+    async jump(blockId) {
+      if (!adapter) return;
+      jumpSignal.cancelled = true;
+      const signal = (jumpSignal = { cancelled: false });
+      appStore.setState({ jumpingId: blockId });
+      const result = await jumpTo(adapter, getLayout, blockId, signal);
+      if (signal.cancelled) return;
+      appStore.setState({ jumpingId: null });
+      if (result === 'gone') {
+        const layout = getLayout();
+        const block = layout?.blocks[blockId];
+        if (layout && block) {
+          setLayout({ ...layout, blocks: { ...layout.blocks, [blockId]: { ...block, missing: true } }, updatedAt: Date.now() }, true);
+        }
+        showToast('이 질문은 대화에서 사라진 것 같아요 (수정·재생성 등)');
+      } else if (result === 'timeout') {
+        showToast('질문을 찾지 못했어요. 대화를 조금 스크롤한 뒤 다시 눌러보세요');
+      }
+    },
+
+    setWindow(patch) {
+      const next = { ...appStore.getState().window, ...patch };
+      appStore.setState({ window: next });
+      saveWindow(next);
+    },
+
+    toggleWindow() {
+      api.setWindow({ open: !appStore.getState().window.open });
+    },
+  };
+
+  return api;
+}

@@ -1,0 +1,95 @@
+// 데이터 모델. core/ 폴더는 DOM·크롬 API를 쓰지 않는 순수 코드만 둔다.
+
+export type SiteId = 'claude' | 'chatgpt';
+
+/** 미분류 그룹 ID. 항상 groups[0]이고 삭제할 수 없다. */
+export const UNSORTED_ID = 'unsorted';
+
+/** 미리보기 최대 길이 */
+export const PREVIEW_MAX = 120;
+
+export interface BlockMeta {
+  /** 사이트가 준 안정 ID (Claude: data-turn-key, ChatGPT: data-chatgpt-search-message-ids) */
+  id: string;
+  /** 대화 내 순서. 소수라서 중간에 끼워 넣을 수 있다. 화면 번호는 정렬해서 계산 */
+  order: number;
+  /** 마지막으로 본 스크롤 콘텐츠 내 위치(px, 근사값) */
+  approxPos?: number;
+  preview: string;
+  customTitle?: string;
+  color?: string;
+  pinned: boolean;
+  /** 질문이 사라진 것으로 판단됨(수정·재생성 등) */
+  missing?: boolean;
+}
+
+export interface Group {
+  id: string;
+  name: string;
+  color?: string;
+  /** 배열 순서 = 사용자가 정한 순서 */
+  blockIds: string[];
+}
+
+export interface ConversationLayout {
+  version: 1;
+  site: SiteId;
+  conversationId: string;
+  /** 열 순서 = 배열 순서. groups[0]은 항상 미분류 */
+  groups: Group[];
+  blocks: Record<string, BlockMeta>;
+  lastFullScanAt?: number;
+  updatedAt: number;
+}
+
+export type WindowMode = 'floating' | 'docked' | 'collapsed' | 'expanded';
+
+export interface WindowState {
+  open: boolean;
+  mode: WindowMode;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+export const DEFAULT_WINDOW: WindowState = {
+  open: true,
+  mode: 'floating',
+  x: -1, // -1이면 첫 표시 때 화면 오른쪽 위에 자동 배치
+  y: 80,
+  width: 520,
+  height: 300,
+};
+
+/** 지금 DOM에 렌더링된 질문 하나 (어댑터가 만들어 core에 넘김) */
+export interface RenderedQuestion {
+  id: string;
+  text: string;
+  /** 스크롤 콘텐츠 내 위치(px). 같은 스냅샷 안에서는 정확, 스냅샷 사이에선 근사 */
+  pos: number;
+  /**
+   * 연속 구간 번호. 같은 번호끼리는 사이에 안 그려진 메시지가 없다(어댑터가 판단).
+   * 없으면 전부 하나의 구간으로 본다(가상화 없는 사이트).
+   */
+  run?: number;
+}
+
+export function createLayout(site: SiteId, conversationId: string, now: number): ConversationLayout {
+  return {
+    version: 1,
+    site,
+    conversationId,
+    groups: [{ id: UNSORTED_ID, name: '미분류', blockIds: [] }],
+    blocks: {},
+    updatedAt: now,
+  };
+}
+
+export function layoutKey(site: SiteId, conversationId: string): string {
+  return `layout:${site}:${conversationId}`;
+}
+
+export function makePreview(text: string): string {
+  return text.replace(/\s+/g, ' ').trim().slice(0, PREVIEW_MAX);
+}

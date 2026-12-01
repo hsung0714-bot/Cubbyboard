@@ -1,0 +1,28 @@
+{
+  "name": "ai-chat-block-navigator",
+  "description": "AI 채팅 질문을 블록으로 정리하고 클릭하면 해당 질문으로 이동하는 크롬 확장",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "wxt",
+    "build": "wxt build",
+    "zip": "wxt zip",
+    "compile": "tsc --noEmit",
+    "test": "vitest run",
+    "postinstall": "wxt prepare"
+  },
+  "dependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zustand": "^5.1.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "@wxt-dev/module-react": "^1.2.2",
+    "typescript": "^5.9.0",
+    "vitest": "^4.0.0",
+    "wxt": "^0.21.5"
+  }
+}

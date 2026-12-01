@@ -1,0 +1,66 @@
+import { browser } from 'wxt/browser';
+import {
+  DEFAULT_WINDOW,
+  createLayout,
+  layoutKey,
+  type ConversationLayout,
+  type SiteId,
+  type WindowState,
+} from '../core/model';
+
+const WINDOW_KEY = 'window';
+const SAVE_DELAY = 500;
+
+export async function loadLayout(site: SiteId, conversationId: string): Promise<ConversationLayout> {
+  const key = layoutKey(site, conversationId);
+  const got = await browser.storage.local.get(key);
+  const saved = got[key] as ConversationLayout | undefined;
+  return saved?.version === 1 ? saved : createLayout(site, conversationId, Date.now());
+}
+
+const pending = new Map<string, { timer: ReturnType<typeof setTimeout>; value: unknown }>();
+
+/** 같은 키에 대한 연속 저장은 0.5초 디바운스 */
+function saveDebounced(key: string, value: unknown) {
+  const prev = pending.get(key);
+  if (prev) clearTimeout(prev.timer);
+  const timer = setTimeout(() => {
+    pending.delete(key);
+    void browser.storage.local.set({ [key]: value });
+  }, SAVE_DELAY);
+  pending.set(key, { timer, value });
+}
+
+/** 페이지를 떠나기 전 등 즉시 저장이 필요할 때 */
+export function flushSaves() {
+  for (const [key, { timer, value }] of pending) {
+    clearTimeout(timer);
+    void browser.storage.local.set({ [key]: value });
+  }
+  pending.clear();
+}
+
+export function saveLayout(layout: ConversationLayout) {
+  saveDebounced(layoutKey(layout.site, layout.conversationId), layout);
+}
+
+export async function loadWindow(): Promise<WindowState> {
+  const got = await browser.storage.local.get(WINDOW_KEY);
+  return { ...DEFAULT_WINDOW, ...(got[WINDOW_KEY] as Partial<WindowState> | undefined) };
+}
+
+export function saveWindow(state: WindowState) {
+  saveDebounced(WINDOW_KEY, state);
+}
+
+/** 다른 탭에서 같은 대화 배치를 바꿨을 때 */
+export function onLayoutChanged(cb: (key: string, value: ConversationLayout | undefined) => void) {
+  const listener = (changes: Record<string, { newValue?: unknown }>, area: string) => {
+    if (area !== 'local') return;
+    for (const [key, change] of Object.entries(changes)) {
+      if (key.startsWith('layout:')) cb(key, change.newValue as ConversationLayout | undefined);
+    }
+  };
+  browser.storage.onChanged.addListener(listener);
+  return () => browser.storage.onChanged.removeListener(listener);
+}
