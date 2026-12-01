@@ -3,6 +3,7 @@ import { createLayout, UNSORTED_ID, type ConversationLayout, type RenderedQuesti
 import { inferMissing, mergeRuns, mergeSnapshot, splitRuns } from '../../src/core/merge';
 import { displayNumbers, orderBetween } from '../../src/core/order';
 import { planJump } from '../../src/core/jump';
+import { forgetPositions } from '../../src/core/layout-ops';
 
 const q = (id: string, pos: number, text = `질문 ${id}`, run?: number): RenderedQuestion => ({ id, pos, text, run });
 const r = (run: number, x: RenderedQuestion): RenderedQuestion => ({ ...x, run });
@@ -163,5 +164,25 @@ describe('splitRuns + mergeRuns (항상 그려진 마지막 턴)', () => {
     let l = mergeSnapshot(empty(), [q('a', 0), q('b', 300), q('c', 600)], 1).layout;
     l = mergeRuns(l, splitRuns([q('a', 0), q('c', 600)]), 2).layout;
     expect(l.blocks.b!.missing).toBe(true);
+  });
+});
+
+describe('전체 불러오기: 위쪽 턴이 나중에 끼워진 경우 (Gemini 등)', () => {
+  // 처음 로드된 구간 c, d → 맨 위로 가니 a, b가 2000px 분량 끼워져 c의 저장 위치(300)가 낡음
+  const start = () => mergeSnapshot(empty(), [q('c', 300), q('d', 700)], 1).layout;
+
+  it('위치를 잊지 않으면 순서가 틀어진다 (보정이 필요한 이유)', () => {
+    let l = mergeSnapshot(start(), [q('a', 100)], 2).layout;
+    l = mergeSnapshot(l, [q('b', 1500)], 3).layout;
+    expect(numbers(l)).not.toEqual({ a: 1, b: 2, c: 3, d: 4 });
+  });
+
+  it('맨 위 로딩 뒤 forgetPositions를 하면 위→아래 스캔에서 순서가 맞다', () => {
+    let l = forgetPositions(start(), 2);
+    l = mergeSnapshot(l, [q('a', 100)], 3).layout; // 맨 위: 아는 질문 없음
+    l = mergeSnapshot(l, [q('b', 1500)], 4).layout; // 내려가며: 겹치는 질문 없음
+    l = mergeSnapshot(l, [q('c', 2300), q('d', 2700)], 5).layout;
+    expect(numbers(l)).toEqual({ a: 1, b: 2, c: 3, d: 4 });
+    expect(unsorted(l)).toEqual(['a', 'b', 'c', 'd']);
   });
 });

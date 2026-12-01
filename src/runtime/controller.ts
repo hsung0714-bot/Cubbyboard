@@ -4,6 +4,7 @@ import { pickAdapter, type SiteAdapter } from '../adapters';
 import { mergeRuns, splitRuns } from '../core/merge';
 import { createLayout, layoutKey, type ConversationLayout, type WindowState } from '../core/model';
 import { decideSync } from '../core/switch';
+import { forgetPositions } from '../core/layout-ops';
 import { appStore, showToast } from './state';
 import { flushSaves, loadLayout, loadWindow, onLayoutChanged, saveLayout, saveWindow } from './storage';
 import { watchTheme } from './theme';
@@ -225,7 +226,13 @@ export function createController(ctx: ContentScriptContext): Controller {
       const signal = (scanSignal = { cancelled: false });
       appStore.setState({ scanProgress: 0, jumpingId: null });
       try {
-        const { completed, seen } = await scanAll(adapter, sync, (p) => appStore.setState({ scanProgress: p }), signal);
+        const { completed, seen } = await scanAll(
+          adapter,
+          sync,
+          (p) => appStore.setState({ scanProgress: p }),
+          signal,
+          () => api.updateLayout(forgetPositions),
+        );
         if (signal.cancelled) return;
         // 아무것도 못 봤으면 화면 구조 문제일 수 있으니 전부 missing으로 만들지 않는다
         if (!completed || seen.size === 0) {

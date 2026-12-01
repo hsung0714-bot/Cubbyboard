@@ -3,7 +3,9 @@ import type { SiteAdapter } from '../adapters';
 const STEP_RATIO = 0.7;
 const SETTLE_MS = 150;
 /** 맨 위에서 지연 로딩이 끝나길(scrollHeight가 멈추길) 기다리는 최대 시간 */
-const TOP_LOAD_MAX_MS = 5000;
+const TOP_LOAD_MAX_MS = 20_000;
+/** 이만큼 scrollHeight가 그대로면 위쪽 로딩이 끝난 것으로 본다 (네트워크로 불러오는 Gemini 등) */
+const TOP_STABLE_MS = 1000;
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -24,6 +26,8 @@ export async function scanAll(
   sync: () => string[],
   onProgress: (ratio: number) => void,
   signal: { cancelled: boolean },
+  /** 맨 위 로딩이 끝난 직후, 첫 수집 전에 한 번 (저장된 위치 보정용) */
+  onTopReady: () => void = () => {},
 ): Promise<ScanResult> {
   const seen = new Set<string>();
   const collect = () => sync().forEach((id) => seen.add(id));
@@ -39,24 +43,33 @@ export async function scanAll(
     // 맨 위: 위쪽 지연 로딩으로 scrollHeight가 더 늘지 않을 때까지 기다린다
     const until = Date.now() + TOP_LOAD_MAX_MS;
     let lastHeight = -1;
-    let stable = 0;
-    while (stable < 2 && Date.now() < until) {
+    let stableSince = Date.now();
+    let topLoaded = false;
+    while (Date.now() < until) {
       container.scrollTop = 0; // 위에 내용이 붙으면 스크롤 위치가 밀리므로 매번 다시 맨 위로
+      // 로딩이 끝나기 전엔 병합하지 않는다(위치가 계속 밀리는 중이라)
       await sleep(SETTLE_MS);
       if (signal.cancelled) return { completed: false, seen };
-      collect();
-      stable = container.scrollHeight === lastHeight ? stable + 1 : 0;
-      lastHeight = container.scrollHeight;
+      if (container.scrollHeight !== lastHeight) {
+        lastHeight = container.scrollHeight;
+        stableSince = Date.now();
+      } else if (Date.now() - stableSince >= TOP_STABLE_MS) {
+        topLoaded = true;
+        break;
+      }
     }
+    onTopReady();
+    collect();
 
     for (;;) {
       const max = container.scrollHeight - container.clientHeight;
       onProgress(max > 0 ? Math.min(container.scrollTop / max, 1) : 1);
-      if (container.scrollTop >= max - 1) return { completed: true, seen };
+      // 맨 위 로딩이 시간 안에 안 끝났으면 못 불러온 예전 질문이 있을 수 있어 '사라짐' 판정을 하지 않는다
+      if (container.scrollTop >= max - 1) return { completed: topLoaded, seen };
 
       const before = container.scrollTop;
       container.scrollTop = before + container.clientHeight * STEP_RATIO;
-      if (container.scrollTop === before) return { completed: true, seen }; // 더 내려가지 않음 = 끝
+      if (container.scrollTop === before) return { completed: topLoaded, seen }; // 더 내려가지 않음 = 끝
 
       await sleep(SETTLE_MS);
       if (signal.cancelled) return { completed: false, seen };

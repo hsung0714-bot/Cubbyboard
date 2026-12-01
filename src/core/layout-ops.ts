@@ -124,3 +124,20 @@ export function setBlockColor(layout: ConversationLayout, blockId: string, color
 export function togglePin(layout: ConversationLayout, blockId: string, now = Date.now()): ConversationLayout {
   return patchBlock(layout, blockId, (b) => ({ ...b, pinned: !b.pinned }), now);
 }
+
+// ---------- 전체 불러오기 보조 ----------
+
+/** "아직 다시 보지 못한, 지금 화면보다 아래 어딘가" 위치값 */
+export const POS_UNKNOWN_BELOW = Number.MAX_SAFE_INTEGER;
+
+/**
+ * 위쪽에 예전 턴이 끼워지면 저장된 위치값(approxPos)이 낡아 새 질문이 틀린 순서로 들어간다.
+ * 전체 불러오기가 맨 위 로딩을 마친 직후 호출해서 모든 위치를 "아래 어딘가"로 돌리고,
+ * 위→아래 스캔이 새 좌표로 다시 채우게 한다. (위치를 지우면 merge가 '위치 정보 없음 → 맨 뒤' 규칙을 쓰므로 지우지 않는다)
+ */
+export function forgetPositions(layout: ConversationLayout, now = Date.now()): ConversationLayout {
+  const blocks = Object.fromEntries(
+    Object.entries(layout.blocks).map(([id, b]) => [id, { ...b, approxPos: POS_UNKNOWN_BELOW }]),
+  );
+  return { ...layout, blocks, updatedAt: now };
+}
