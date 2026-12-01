@@ -5,6 +5,7 @@ import { UNSORTED_ID, type BlockMeta, type Group } from '../../core/model';
 import { BlockCard, type BlockActions } from './BlockCard';
 import { useOutsideClose } from '../useOutsideClose';
 import { RenameInput } from '../RenameInput';
+import { ColorSwatches } from '../ColorSwatches';
 
 export const colId = (groupId: string) => `col:${groupId}`;
 
@@ -42,11 +43,19 @@ interface Props {
   onDelete: () => void;
   /** 열을 by(-1 왼쪽, +1 오른쪽)만큼 옮긴다 */
   onMove: (by: -1 | 1) => void;
+  onColor: (color: string | undefined) => void;
   first: boolean;
   last: boolean;
 }
 
-export function Column({ group, view, editing, onEdit, onRename, onSort, onDelete, onMove, first, last }: Props) {
+/** 열(section)에 붙일 그룹 색 클래스·변수. 드래그 미리보기도 같이 쓴다 */
+export function columnColor(group: Group) {
+  return group.color
+    ? { className: 'has-color', style: { ['--bn-group-color' as string]: group.color } }
+    : { className: '', style: {} };
+}
+
+export function Column({ group, view, editing, onEdit, onRename, onSort, onDelete, onMove, onColor, first, last }: Props) {
   const unsorted = group.id === UNSORTED_ID;
   const { setNodeRef, setActivatorNodeRef, attributes, listeners, transform, transition, isDragging } = useSortable({
     id: colId(group.id),
@@ -54,12 +63,13 @@ export function Column({ group, view, editing, onEdit, onRename, onSort, onDelet
     disabled: { draggable: editing, droppable: false },
   });
 
+  const color = columnColor(group);
   return (
     <section
       ref={setNodeRef}
-      className={['bn-column', unsorted && 'is-unsorted', isDragging && 'is-placeholder'].filter(Boolean).join(' ')}
+      className={['bn-column', unsorted && 'is-unsorted', color.className, isDragging && 'is-placeholder'].filter(Boolean).join(' ')}
       data-group-id={group.id}
-      style={{ transform: CSS.Translate.toString(transform), transition }}
+      style={{ ...color.style, transform: CSS.Translate.toString(transform), transition }}
     >
       <ColumnHead
         group={group}
@@ -70,6 +80,7 @@ export function Column({ group, view, editing, onEdit, onRename, onSort, onDelet
         onDelete={onDelete}
         onMoveLeft={first ? undefined : () => onMove(-1)}
         onMoveRight={last ? undefined : () => onMove(1)}
+        onColor={onColor}
         handle={{ ref: setActivatorNodeRef, ...attributes, ...listeners }}
       />
       <ColumnBody group={group} view={view} />
@@ -138,11 +149,12 @@ interface HeadProps {
   /** 없으면(맨 끝) 메뉴 항목을 숨긴다 */
   onMoveLeft?: () => void;
   onMoveRight?: () => void;
+  onColor?: (color: string | undefined) => void;
   /** 열을 끄는 손잡이 속성 (드래그 미리보기엔 없음) */
   handle?: Record<string, unknown> & { ref: (el: HTMLElement | null) => void };
 }
 
-export function ColumnHead({ group, editing, onEdit, onRename, onSort, onDelete, onMoveLeft, onMoveRight, handle }: HeadProps) {
+export function ColumnHead({ group, editing, onEdit, onRename, onSort, onDelete, onMoveLeft, onMoveRight, onColor, handle }: HeadProps) {
   const unsorted = group.id === UNSORTED_ID;
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -160,6 +172,7 @@ export function ColumnHead({ group, editing, onEdit, onRename, onSort, onDelete,
           {[4, 8].map((cx) => [2.5, 6, 9.5].map((cy) => <circle key={`${cx}-${cy}`} cx={cx} cy={cy} r="1" />))}
         </svg>
       )}
+      {group.color && <span className="bn-column-dot" />}
       {editing ? (
         <RenameInput initial={group.name} onDone={(name) => (name === null ? onEdit?.(false) : onRename?.(name))} />
       ) : (
@@ -181,6 +194,8 @@ export function ColumnHead({ group, editing, onEdit, onRename, onSort, onDelete,
           </button>
           {menuOpen && (
             <div className="bn-menu" role="menu">
+              {/* 색은 눌러도 메뉴를 닫지 않아 바로 비교해 볼 수 있다 */}
+              {onColor && <ColorSwatches value={group.color} onPick={onColor} />}
               {!unsorted && (
                 <button role="menuitem" onClick={pick(() => onEdit?.(true))}>
                   이름 바꾸기

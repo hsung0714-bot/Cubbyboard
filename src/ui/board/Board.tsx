@@ -27,12 +27,13 @@ import {
   renameBlock,
   renameGroup,
   setBlockColor,
+  setGroupColor,
   sortGroupByConversation,
   togglePin,
 } from '../../core/layout-ops';
 import { pinnedIds } from '../../core/query';
 import { BlockCard } from './BlockCard';
-import { cardProps, Column, ColumnBody, ColumnHead, colId, type BlockView } from './Column';
+import { cardProps, Column, ColumnBody, ColumnHead, colId, columnColor, type BlockView } from './Column';
 
 type DragData = { type: 'block' | 'column'; groupId: string };
 const dataOf = (x: Active | Over | null) => x?.data.current as DragData | undefined;
@@ -248,6 +249,7 @@ export function Board({ controller, matches, focusGroup, onFocusGroupDone }: Pro
                 onSort={() => update((l) => sortGroupByConversation(l, group.id))}
                 onDelete={() => update((l) => deleteGroup(l, group.id))}
                 onMove={(by) => update((l) => moveGroup(l, group.id, l.groups.findIndex((g) => g.id === group.id) + by))}
+                onColor={(color) => update((l) => setGroupColor(l, group.id, color))}
                 first={i === 0}
                 last={i === shown.groups.length - 1}
               />
@@ -264,7 +266,10 @@ export function Board({ controller, matches, focusGroup, onFocusGroupDone }: Pro
           <BlockCard className="is-overlay" {...cardProps(view, activeBlock.id)} jumping={false} />
         )}
         {activeGroup && (
-          <section className={`bn-column is-overlay${activeGroup.id === UNSORTED_ID ? ' is-unsorted' : ''}`}>
+          <section
+            className={`bn-column is-overlay${activeGroup.id === UNSORTED_ID ? ' is-unsorted' : ''} ${columnColor(activeGroup).className}`}
+            style={columnColor(activeGroup).style}
+          >
             <ColumnHead group={activeGroup} />
             <ColumnBody group={activeGroup} view={view} sortable={false} />
           </section>

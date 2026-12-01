@@ -2,16 +2,7 @@ import { useEffect, useRef, useState, type HTMLAttributes, type MouseEvent, type
 import type { BlockMeta } from '../../core/model';
 import { useOutsideClose } from '../useOutsideClose';
 import { RenameInput } from '../RenameInput';
-
-/** 라이트·다크 배경 모두에서 구분되는 중간 톤 */
-export const BLOCK_COLORS = [
-  { name: '빨강', value: '#E5484D' },
-  { name: '주황', value: '#F08C2E' },
-  { name: '노랑', value: '#D9A400' },
-  { name: '초록', value: '#30A46C' },
-  { name: '파랑', value: '#3E8EE0' },
-  { name: '보라', value: '#8E6CD8' },
-];
+import { ColorSwatches } from '../ColorSwatches';
 
 /** 한 번 클릭을 이동으로 확정하기까지 기다리는 시간 (그 안에 두 번째 클릭이 오면 제목 수정) */
 const DOUBLE_CLICK_MS = 250;
@@ -190,24 +181,7 @@ export function BlockCard({
               <button role="menuitem" onClick={startRename}>
                 이름 바꾸기
               </button>
-              <div className="bn-swatches" role="group" aria-label="색">
-                <button
-                  className={`bn-swatch is-none${block.color ? '' : ' is-selected'}`}
-                  aria-label="색 없음"
-                  title="없음"
-                  onClick={pick(() => actions.setColor(undefined))}
-                />
-                {BLOCK_COLORS.map((c) => (
-                  <button
-                    key={c.value}
-                    className={`bn-swatch${block.color === c.value ? ' is-selected' : ''}`}
-                    style={{ background: c.value }}
-                    aria-label={c.name}
-                    title={c.name}
-                    onClick={pick(() => actions.setColor(c.value))}
-                  />
-                ))}
-              </div>
+              <ColorSwatches value={block.color} onPick={(c) => pick(() => actions.setColor(c))()} />
               <button role="menuitem" onClick={pick(actions.togglePin)}>
                 {block.pinned ? '핀 해제' : '핀 고정'}
               </button>

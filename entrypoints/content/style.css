@@ -617,6 +617,28 @@
   outline-offset: 1px;
 }
 
+/* ---------- 그룹 색 ---------- */
+
+.bn-root {
+  --bn-group-tint: 8%;
+}
+.bn-root[data-theme='dark'] {
+  --bn-group-tint: 12%;
+}
+/* 위쪽 3px 띠는 배경 레이어라 열의 둥근 모서리를 그대로 따른다. .is-unsorted 파란 배경보다 뒤에 둬서 우선 */
+.bn-column.has-color {
+  background:
+    linear-gradient(var(--bn-group-color), var(--bn-group-color)) top / 100% 3px no-repeat,
+    color-mix(in srgb, var(--bn-group-color) var(--bn-group-tint), var(--bn-bg-soft));
+}
+.bn-column-dot {
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--bn-group-color);
+}
+
 .bn-tooltip {
   position: absolute;
   right: 0;

@@ -229,7 +229,13 @@ function GroupChips({ layout, onPick }: { layout: ConversationLayout; onPick: (g
   return (
     <div className="bn-group-chips">
       {layout.groups.map((g) => (
-        <button key={g.id} className="bn-chip" onClick={() => onPick(g.id)}>
+        <button
+          key={g.id}
+          className="bn-chip"
+          style={g.color ? { ['--bn-block-color' as string]: g.color } : undefined}
+          onClick={() => onPick(g.id)}
+        >
+          {g.color && <span className="bn-dot" />}
           <span className="bn-chip-title">{g.name}</span>
           <span className="bn-num">{g.blockIds.length}</span>
         </button>

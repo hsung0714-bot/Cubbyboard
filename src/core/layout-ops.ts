@@ -67,6 +67,15 @@ export function moveGroup(layout: ConversationLayout, groupId: string, toIndex: 
   return withGroups(layout, groups, now);
 }
 
+/** color가 없으면 색을 지운다. 미분류도 색을 정할 수 있다 */
+export function setGroupColor(layout: ConversationLayout, groupId: string, color: string | undefined, now = Date.now()): ConversationLayout {
+  const group = layout.groups.find((g) => g.id === groupId);
+  if (!group || group.color === color) return layout;
+  const { color: _, ...rest } = group;
+  const next = color ? { ...rest, color } : rest;
+  return withGroups(layout, layout.groups.map((g) => (g === group ? next : g)), now);
+}
+
 /** 사용자가 요청했을 때만: 열 안 블록을 대화 순서(order 오름차순)로 */
 export function sortGroupByConversation(layout: ConversationLayout, groupId: string, now = Date.now()): ConversationLayout {
   const group = layout.groups.find((g) => g.id === groupId);
