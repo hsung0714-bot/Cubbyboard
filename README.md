@@ -11,8 +11,15 @@ AI 채팅(Claude, ChatGPT, Gemini)의 질문들을 블록으로 보여주고, �
 ## 지원 사이트 (스토어 설명용)
 
 - Claude — claude.ai
-- ChatGPT — chatgpt.com (chat.openai.com)
+- ChatGPT — chatgpt.com
 - Gemini — gemini.google.com
+
+## 출시 문서
+
+- [개인정보처리방침](docs/privacy.md)
+- [출시 체크리스트](docs/release-checklist.md)
+- [베타 설치 안내 (zip)](docs/beta-install.md)
+- [스토어 등록 문구](store/listing.md) · [스토어 이미지 계획](docs/store-assets.md)
 
 ## 개발
 

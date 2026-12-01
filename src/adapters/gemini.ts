@@ -56,7 +56,7 @@ export const geminiAdapter: SiteAdapter = {
       const q = turn.querySelector<HTMLElement>(QUESTION);
       if (!q) continue;
       if (!turn.id) {
-        if (!warnedNoId) console.warn('[Cubby] Gemini 턴에 id가 없어 건너뜁니다', turn);
+        if (import.meta.env.DEV && !warnedNoId) console.warn('[Cubby] Gemini 턴에 id가 없어 건너뜁니다', turn);
         warnedNoId = true;
         continue;
       }

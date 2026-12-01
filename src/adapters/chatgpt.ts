@@ -37,7 +37,7 @@ export const chatgptAdapter: SiteAdapter = {
   site: 'chatgpt',
   virtualized: true,
 
-  matches: (url) => url.hostname === 'chatgpt.com' || url.hostname === 'chat.openai.com',
+  matches: (url) => url.hostname === 'chatgpt.com',
 
   // /c/<id> 와 GPTs의 /g/<gpt>/c/<id> 둘 다
   getConversationId: (url) => url.pathname.match(/\/c\/([\w-]+)/)?.[1] ?? null,

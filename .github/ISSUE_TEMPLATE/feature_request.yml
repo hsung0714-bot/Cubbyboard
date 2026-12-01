@@ -1,0 +1,31 @@
+name: 기능 제안 / Feature request
+description: 이런 게 있으면 좋겠다는 아이디어를 알려 주세요. / Suggest an idea.
+title: "[제안] "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: 어떤 점이 불편한가요? / What's the problem?
+      description: 어떤 상황에서 무엇을 하려다 막혔는지 적어 주세요. / What were you trying to do?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: 원하는 모습 / What would you like?
+    validations:
+      required: true
+  - type: dropdown
+    id: site
+    attributes:
+      label: 주로 쓰는 사이트 / Site you use most
+      options:
+        - Claude
+        - ChatGPT
+        - Gemini
+        - 상관없음 / Any
+  - type: textarea
+    id: extra
+    attributes:
+      label: 덧붙일 말 / Anything else
