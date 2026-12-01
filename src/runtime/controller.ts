@@ -7,6 +7,7 @@ import { appStore, showToast } from './state';
 import { flushSaves, loadLayout, loadWindow, onLayoutChanged, saveLayout, saveWindow } from './storage';
 import { watchTheme } from './theme';
 import { jumpTo } from './jumper';
+import { scanAll } from './scanner';
 
 const SYNC_INTERVAL = 200;
 const NOT_FOUND_AFTER = 10_000;
@@ -16,6 +17,11 @@ export interface Controller {
   jump(blockId: string): Promise<void>;
   setWindow(patch: Partial<WindowState>): void;
   toggleWindow(): void;
+  /** UI는 이것만 통해 배치를 바꾼다 (상태 반영 + 저장) */
+  updateLayout(fn: (layout: ConversationLayout) => ConversationLayout): void;
+  /** 대화 전체를 훑어 숨은 질문까지 불러온다 */
+  scanAll(): Promise<void>;
+  cancelScan(): void;
 }
 
 /**
@@ -29,6 +35,7 @@ export function createController(ctx: ContentScriptContext): Controller {
   let notFoundTimer: ReturnType<typeof setTimeout> | undefined;
   let observer: MutationObserver | null = null;
   let jumpSignal = { cancelled: false };
+  let scanSignal = { cancelled: false };
   let loadToken = 0;
 
   const getLayout = () => appStore.getState().layout;
@@ -50,17 +57,19 @@ export function createController(ctx: ContentScriptContext): Controller {
     }, SYNC_INTERVAL);
   }
 
-  function sync() {
+  /** 지금 렌더링된 질문을 병합하고, 그 ID들을 돌려준다 */
+  function sync(): string[] {
     const layout = getLayout();
-    if (!adapter || !layout) return;
+    if (!adapter || !layout) return [];
     const rendered = adapter.getRenderedQuestions();
-    if (rendered.length === 0) return;
+    if (rendered.length === 0) return [];
 
     clearTimeout(notFoundTimer);
     const merged = mergeRuns(layout, splitRuns(rendered), Date.now());
 
     appStore.setState({ status: 'ready', renderedIds: rendered.map((q) => q.id) });
     if (merged.changed) setLayout({ ...merged.layout, updatedAt: Date.now() }, true);
+    return rendered.map((q) => q.id);
   }
 
   // ---------- 대화 전환 ----------
@@ -72,6 +81,7 @@ export function createController(ctx: ContentScriptContext): Controller {
 
     flushSaves();
     jumpSignal.cancelled = true;
+    scanSignal.cancelled = true;
     conversationId = id;
     clearTimeout(notFoundTimer);
 
@@ -134,7 +144,7 @@ export function createController(ctx: ContentScriptContext): Controller {
     },
 
     async jump(blockId) {
-      if (!adapter) return;
+      if (!adapter || appStore.getState().scanProgress !== null) return; // 스캔 중엔 이동 금지
       jumpSignal.cancelled = true;
       const signal = (jumpSignal = { cancelled: false });
       appStore.setState({ jumpingId: blockId });
@@ -161,6 +171,41 @@ export function createController(ctx: ContentScriptContext): Controller {
 
     toggleWindow() {
       api.setWindow({ open: !appStore.getState().window.open });
+    },
+
+    updateLayout(fn) {
+      const layout = getLayout();
+      if (!layout) return;
+      const next = fn(layout);
+      if (next !== layout) setLayout(next, true);
+    },
+
+    async scanAll() {
+      if (!adapter || !getLayout() || appStore.getState().scanProgress !== null) return;
+      jumpSignal.cancelled = true;
+      const signal = (scanSignal = { cancelled: false });
+      appStore.setState({ scanProgress: 0, jumpingId: null });
+      try {
+        const { completed, seen } = await scanAll(adapter, sync, (p) => appStore.setState({ scanProgress: p }), signal);
+        if (signal.cancelled) return;
+        // 아무것도 못 봤으면 화면 구조 문제일 수 있으니 전부 missing으로 만들지 않는다
+        if (!completed || seen.size === 0) {
+          showToast('전체 불러오기를 끝내지 못했어요');
+          return;
+        }
+        api.updateLayout((l) => {
+          const blocks = { ...l.blocks };
+          for (const b of Object.values(blocks)) if (!seen.has(b.id) && !b.missing) blocks[b.id] = { ...b, missing: true };
+          return { ...l, blocks, lastFullScanAt: Date.now(), updatedAt: Date.now() };
+        });
+        showToast(`질문 ${seen.size}개를 모두 불러왔어요`);
+      } finally {
+        if (signal === scanSignal) appStore.setState({ scanProgress: null });
+      }
+    },
+
+    cancelScan() {
+      scanSignal.cancelled = true;
     },
   };
 
