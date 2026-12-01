@@ -160,6 +160,9 @@ function initialPrevOrder(
   }
   if (best) return best.order;
 
+  // 위치 정보가 있는 기존 블록이 전부 더 아래 → 그보다 앞(위쪽 지연 로딩, 맨 아래에서 열고 위로 간 경우)
+  if (Object.values(existing).some((b) => b.approxPos !== undefined)) return undefined;
+
   // 위치 정보도 없으면: 기존 블록이 하나도 없을 때만 처음부터, 있으면 맨 뒤(새로 보낸 질문일 가능성)
   return existingOrders.length ? existingOrders[existingOrders.length - 1] : undefined;
 }
