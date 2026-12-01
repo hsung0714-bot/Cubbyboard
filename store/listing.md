@@ -123,9 +123,9 @@ https://github.com/hsung0714-bot/Cubbyboard
 
 **`storage`**
 
-> 한국어: 대화별 보드 배치(질문 미리보기, 메시지 ID, 사용자가 만든 그룹·블록 이름·색·핀)와 보드 창의 위치·크기를 chrome.storage.local에 저장해, 페이지를 새로 열어도 사용자가 정리한 배치를 유지하기 위해 사용합니다. 저장한 데이터는 외부로 전송하지 않습니다.
+> 한국어: 대화별 보드 배치(질문 미리보기, 메시지 ID, 사용자가 만든 그룹·블록 이름·색·핀)와 보드 창의 위치·크기·테마 설정을 chrome.storage.local에 저장해, 페이지를 새로 열어도 사용자가 정리한 배치를 유지하기 위해 사용합니다. 저장한 데이터는 외부로 전송하지 않습니다.
 >
-> English: Saves each conversation's board (question previews, message IDs, and the groups, block titles, colors and pins the user sets) and the board window's position and size in chrome.storage.local, so the user's arrangement is kept when the page is reopened. The data is never sent off the device.
+> English: Saves each conversation's board (question previews, message IDs, and the groups, block titles, colors and pins the user sets) and the board window's position, size and theme setting in chrome.storage.local, so the user's arrangement is kept when the page is reopened. The data is never sent off the device.
 
 **호스트 권한: `https://claude.ai/*`, `https://chatgpt.com/*`, `https://gemini.google.com/*`** (content script)
 

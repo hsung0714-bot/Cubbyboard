@@ -34,7 +34,7 @@ Cubby는 **AI의 답변 내용, 로그인 정보, 이름·이메일 같은 계�
 Cubby는 다음 정보를 **내 브라우저의 확장 프로그램 전용 저장소(`chrome.storage.local`)에만** 저장합니다.
 
 - 대화별 보드: 질문 미리보기(질문 앞부분 최대 120자), 메시지 ID, 대략적인 위치, 내가 만든 그룹 이름·색, 내가 바꾼 블록 이름·색·핀 고정 여부, 마지막으로 바뀐 시각
-- 보드 창 설정: 창 위치·크기, 열림·접힘·도킹 상태
+- 보드 창 설정: 창 위치·크기(화면 대비 비율), 열림·접힘·도킹 상태, 테마(자동·라이트·다크)
 
 이 정보는 Chrome 동기화(`chrome.storage.sync`)를 쓰지 않으므로 다른 기기로 넘어가지 않습니다.
 
@@ -102,7 +102,7 @@ Cubby **does not read AI answers, sign-in data, account details such as your nam
 Cubby stores the following **only in your browser's extension storage (`chrome.storage.local`)**:
 
 - A board for each conversation: question previews (up to the first 120 characters of each question), message IDs, approximate positions, the groups you create with their names and colors, the block titles, colors and pins you set, and the time the board last changed
-- Board window settings: position, size, and whether it is open, collapsed or docked
+- Board window settings: position and size (as a fraction of the screen), whether it is open, collapsed or docked, and the theme (auto, light or dark)
 
 Cubby does not use Chrome sync (`chrome.storage.sync`), so this data does not move to your other devices.
 
