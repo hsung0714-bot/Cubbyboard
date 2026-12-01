@@ -641,3 +641,8 @@
 .bn-resize-bottom:hover {
   background: var(--bn-border-strong);
 }
+
+/* 접힌 창에서도 헤더 메뉴가 잘리지 않게 */
+.bn-window.is-collapsed {
+  overflow: visible;
+}

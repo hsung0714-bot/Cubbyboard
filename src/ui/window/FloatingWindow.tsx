@@ -58,7 +58,7 @@ export function FloatingWindow({ state, count, onChange, onClose, actions, child
 
   function startPointer(e: ReactPointerEvent, kind: 'move' | 'resize') {
     if (e.button !== 0) return;
-    if (kind === 'move' && (e.target as HTMLElement).closest('button, input')) return;
+    if (kind === 'move' && (e.target as HTMLElement).closest('button, input, .bn-menu')) return;
     e.preventDefault();
     const target = e.currentTarget as HTMLElement;
     target.setPointerCapture(e.pointerId);
