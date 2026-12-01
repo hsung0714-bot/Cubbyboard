@@ -45,27 +45,33 @@ export interface ConversationLayout {
 /** floating: 떠 있는 창, docked: 화면 위쪽 가로 띠 */
 export type WindowMode = 'floating' | 'docked';
 
-export interface WindowState {
-  open: boolean;
-  mode: WindowMode;
+/** 화면(innerWidth/innerHeight) 대비 비율 0~1 */
+export interface RatioRect {
   x: number;
   y: number;
-  width: number;
-  height: number;
-  /** 도킹 띠 높이 (떠 있는 창 크기와 따로 기억) */
-  dockHeight: number;
+  w: number;
+  h: number;
+}
+
+export interface WindowState {
+  /** 2: 위치·크기를 화면 대비 비율로 저장 (1은 px, 로드할 때 한 번 변환) */
+  version: 2;
+  open: boolean;
+  mode: WindowMode;
+  rect: RatioRect;
+  /** 도킹 띠 높이, innerHeight 대비 (떠 있는 창 크기와 따로 기억) */
+  dockH: number;
   /** 접기: 헤더 + 그룹 칩만. 모드와 별개라 도킹 상태에서도 접을 수 있다 */
   collapsed: boolean;
 }
 
 export const DEFAULT_WINDOW: WindowState = {
+  version: 2,
   open: true,
   mode: 'floating',
-  x: -1, // -1이면 첫 표시 때 화면 오른쪽 위에 자동 배치
-  y: 80,
-  width: 520,
-  height: 300,
-  dockHeight: 240,
+  // 오른쪽 위에 붙은 너비 32%, 높이 70%
+  rect: { x: 0.665, y: 0.1, w: 0.32, h: 0.7 },
+  dockH: 0.3,
   collapsed: false,
 };
 

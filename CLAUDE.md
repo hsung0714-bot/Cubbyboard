@@ -18,6 +18,8 @@ WXT + React 19 + TypeScript + zustand + dnd-kit. 데이터는 `chrome.storage.lo
 - `src/runtime/`: DOM·크롬 API와 core를 잇는 층(`controller`, `jumper`, `scanner`, `spy`, `storage`, `state`).
 - `src/ui/`: React(떠 있는 창, 보드, 드래그). UI는 배치를 `controller.updateLayout(fn)`으로만 바꾼다.
   창 상태(`WindowState`)는 전역 저장: `mode`는 floating/docked, 접기는 별도 `collapsed`(도킹 중에도 접을 수 있음).
+  창 위치·크기는 px가 아니라 화면 대비 비율(`rect: {x,y,w,h}`, `dockH`, `version: 2`)로 저장하고 그릴 때 px로 바꾼다(`core/window.ts`, 최소 280×200·화면 안 보정). 예전 px 값은 로드할 때 한 번 변환.
+  테마(`Settings.theme`: auto/light/dark)는 `settings` 키에 전역 저장, `.bn-root`의 `data-theme`으로 적용. 색은 `style.css`의 CSS 변수만 쓴다.
   창을 닫으면 런처(미니 보드: 마크 + 그룹별 막대 + 총 개수)가 남는다. 브랜드 마크는 `ui/brand/CubbyMark.tsx`(원본 `design/mark.svg`).
   브랜드 주황은 마크·개수 배지에만 쓰고, 버튼·강조 등 조작 색은 `--bn-accent`(파랑)를 쓴다.
   열 순서는 열 제목 드래그 또는 열 ⋯ 메뉴의 좌우 옮기기로 바꾼다. 그룹 색(`Group.color`)은 열 띠·배경, 접힘 칩, 런처 막대에 쓰인다.

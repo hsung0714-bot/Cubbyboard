@@ -1,12 +1,12 @@
 import { browser } from 'wxt/browser';
 import {
-  DEFAULT_WINDOW,
   createLayout,
   layoutKey,
   type ConversationLayout,
   type SiteId,
   type WindowState,
 } from '../core/model';
+import { migrateWindow } from '../core/window';
 import { parseSettings, type Settings } from '../core/settings';
 
 const WINDOW_KEY = 'window';
@@ -48,8 +48,10 @@ export function saveLayout(layout: ConversationLayout) {
 
 export async function loadWindow(): Promise<WindowState> {
   const got = await browser.storage.local.get(WINDOW_KEY);
-  const saved = { ...DEFAULT_WINDOW, ...(got[WINDOW_KEY] as Partial<WindowState> | undefined) };
-  return saved.mode === 'docked' ? saved : { ...saved, mode: 'floating' };
+  const { state, migrated } = migrateWindow(got[WINDOW_KEY], window.innerWidth, window.innerHeight);
+  // 예전 px 형식은 한 번만 비율로 바꿔 저장
+  if (migrated) void browser.storage.local.set({ [WINDOW_KEY]: state });
+  return state.mode === 'docked' ? state : { ...state, mode: 'floating' };
 }
 
 export function saveWindow(state: WindowState) {
