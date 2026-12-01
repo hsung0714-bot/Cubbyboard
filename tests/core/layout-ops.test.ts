@@ -7,6 +7,9 @@ import {
   moveGroup,
   renameGroup,
   sortGroupByConversation,
+  renameBlock,
+  setBlockColor,
+  togglePin,
 } from '../../src/core/layout-ops';
 
 const block = (id: string, order: number): BlockMeta => ({ id, order, preview: id, pinned: false });
@@ -124,5 +127,53 @@ describe('sortGroupByConversation', () => {
     const s = sample();
     expect(sortGroupByConversation(s, 'g1', 5)).toBe(s);
     expect(sortGroupByConversation(s, 'nope', 5)).toBe(s);
+  });
+});
+
+describe('renameBlock', () => {
+  it('customTitle을 설정한다(앞뒤 공백 제거), 그룹 순서는 그대로', () => {
+    const s = sample();
+    const l = renameBlock(s, 'a', ' 제목 ', 5);
+    expect(l.blocks.a!.customTitle).toBe('제목');
+    expect(l.groups).toBe(s.groups);
+    expect(l.updatedAt).toBe(5);
+  });
+  it('빈 값이면 customTitle을 지운다', () => {
+    const l = renameBlock(renameBlock(sample(), 'a', 'x', 1), 'a', '  ', 5);
+    expect('customTitle' in l.blocks.a!).toBe(false);
+  });
+  it('같은 값·없는 id는 그대로', () => {
+    const s = sample();
+    expect(renameBlock(s, 'a', '', 5)).toBe(s);
+    expect(renameBlock(s, 'nope', 'x', 5)).toBe(s);
+    const t = renameBlock(s, 'a', 'x', 1);
+    expect(renameBlock(t, 'a', 'x', 5)).toBe(t);
+  });
+});
+
+describe('setBlockColor', () => {
+  it('색을 설정하고 지운다', () => {
+    const l = setBlockColor(sample(), 'a', '#E5484D', 5);
+    expect(l.blocks.a!.color).toBe('#E5484D');
+    expect('color' in setBlockColor(l, 'a', undefined, 6).blocks.a!).toBe(false);
+  });
+  it('같은 색·없는 id는 그대로', () => {
+    const s = sample();
+    expect(setBlockColor(s, 'a', undefined, 5)).toBe(s);
+    expect(setBlockColor(s, 'nope', '#fff', 5)).toBe(s);
+  });
+});
+
+describe('togglePin', () => {
+  it('핀을 켜고 끄며 그룹 순서는 그대로', () => {
+    const s = sample();
+    const l = togglePin(s, 'c', 5);
+    expect(l.blocks.c!.pinned).toBe(true);
+    expect(l.groups).toBe(s.groups);
+    expect(togglePin(l, 'c', 6).blocks.c!.pinned).toBe(false);
+  });
+  it('없는 id는 그대로', () => {
+    const s = sample();
+    expect(togglePin(s, 'nope', 5)).toBe(s);
   });
 });

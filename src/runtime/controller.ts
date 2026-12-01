@@ -2,15 +2,19 @@ import type { ContentScriptContext } from 'wxt/utils/content-script-context';
 import { browser } from 'wxt/browser';
 import { pickAdapter, type SiteAdapter } from '../adapters';
 import { mergeRuns, splitRuns } from '../core/merge';
-import { layoutKey, type ConversationLayout, type WindowState } from '../core/model';
+import { createLayout, layoutKey, type ConversationLayout, type WindowState } from '../core/model';
+import { decideSync } from '../core/switch';
 import { appStore, showToast } from './state';
 import { flushSaves, loadLayout, loadWindow, onLayoutChanged, saveLayout, saveWindow } from './storage';
 import { watchTheme } from './theme';
 import { jumpTo } from './jumper';
 import { scanAll } from './scanner';
+import { createSpy } from './spy';
 
 const SYNC_INTERVAL = 200;
 const NOT_FOUND_AFTER = 10_000;
+/** 대화 전환 뒤 이전 대화 화면이 남아 있을 때 기다리는 최대 시간 */
+const SETTLE_MAX = 3000;
 
 export interface Controller {
   start(): Promise<void>;
@@ -22,6 +26,8 @@ export interface Controller {
   /** 대화 전체를 훑어 숨은 질문까지 불러온다 */
   scanAll(): Promise<void>;
   cancelScan(): void;
+  /** 현재 대화 배치를 새로 만들고 다시 수집 (오염된 데이터 정리용) */
+  resetLayout(): void;
 }
 
 /**
@@ -37,6 +43,13 @@ export function createController(ctx: ContentScriptContext): Controller {
   let jumpSignal = { cancelled: false };
   let scanSignal = { cancelled: false };
   let loadToken = 0;
+  // 정착 대기: 직전 대화의 블록 ID와 대기 마감 시각
+  let settle: { prevIds: Set<string>; until: number } | null = null;
+  // 블록을 눌러 이동하는 중에는 스파이가 이동 대상을 가리키고, 끝나면 실제 화면을 따라간다
+  const spy = createSpy((spyId) => {
+    const s = appStore.getState();
+    if (!s.jumpingId && s.spyId !== spyId) appStore.setState({ spyId });
+  });
 
   const getLayout = () => appStore.getState().layout;
 
@@ -64,11 +77,30 @@ export function createController(ctx: ContentScriptContext): Controller {
     const rendered = adapter.getRenderedQuestions();
     if (rendered.length === 0) return [];
 
+    if (settle && Date.now() > settle.until) settle = null;
+    const decision = decideSync(
+      adapter.getConversationId(new URL(location.href)),
+      layout.conversationId,
+      rendered.map((q) => q.id),
+      settle?.prevIds ?? null,
+    );
+    if (decision === 'switch') {
+      void onLocation(); // wxt:locationchange보다 먼저 알아챈 대화 전환
+      return [];
+    }
+    if (decision === 'wait') {
+      scheduleSync(); // 화면이 바뀌면 MutationObserver가 다시 부르지만, 마감 뒤에도 진행되게
+      return [];
+    }
+    settle = null;
+
     clearTimeout(notFoundTimer);
     const merged = mergeRuns(layout, splitRuns(rendered), Date.now());
 
     appStore.setState({ status: 'ready', renderedIds: rendered.map((q) => q.id) });
     if (merged.changed) setLayout({ ...merged.layout, updatedAt: Date.now() }, true);
+    spy.track(rendered);
+    spy.update();
     return rendered.map((q) => q.id);
   }
 
@@ -83,6 +115,8 @@ export function createController(ctx: ContentScriptContext): Controller {
     jumpSignal.cancelled = true;
     scanSignal.cancelled = true;
     conversationId = id;
+    const prev = getLayout();
+    settle = prev ? { prevIds: new Set(Object.keys(prev.blocks)), until: Date.now() + SETTLE_MAX } : null;
     clearTimeout(notFoundTimer);
 
     if (!id) {
@@ -91,7 +125,7 @@ export function createController(ctx: ContentScriptContext): Controller {
     }
 
     const token = ++loadToken;
-    appStore.setState({ status: 'waiting', layout: null, renderedIds: [] });
+    appStore.setState({ status: 'waiting', layout: null, renderedIds: [], spyId: null });
     const layout = await loadLayout(adapter.site, id);
     if (token !== loadToken) return; // 그사이 다른 대화로 이동함
     appStore.setState({ layout });
@@ -119,10 +153,13 @@ export function createController(ctx: ContentScriptContext): Controller {
       observer = new MutationObserver(scheduleSync);
       observer.observe(document.body, { childList: true, subtree: true });
       ctx.onInvalidated(() => observer?.disconnect());
+      ctx.onInvalidated(spy.stop);
 
       // 스크롤만 해도 Claude는 렌더링이 바뀌지만, 위치(approxPos) 갱신을 위해 스크롤도 본다
       ctx.addEventListener(window, 'scroll', scheduleSync, { capture: true, passive: true });
+      // SPA 이동 감지는 이중으로: wxt:locationchange(폴링이라 늦을 수 있음) + popstate + sync 안의 주소 확인
       ctx.addEventListener(window, 'wxt:locationchange', () => void onLocation());
+      ctx.addEventListener(window, 'popstate', () => void onLocation());
       ctx.addEventListener(window, 'pagehide', flushSaves);
 
       // 다른 탭에서 같은 대화를 바꾼 경우: 더 최신이면 반영
@@ -147,10 +184,12 @@ export function createController(ctx: ContentScriptContext): Controller {
       if (!adapter || appStore.getState().scanProgress !== null) return; // 스캔 중엔 이동 금지
       jumpSignal.cancelled = true;
       const signal = (jumpSignal = { cancelled: false });
-      appStore.setState({ jumpingId: blockId });
+      appStore.setState({ jumpingId: blockId, spyId: blockId });
       const result = await jumpTo(adapter, getLayout, blockId, signal);
       if (signal.cancelled) return;
       appStore.setState({ jumpingId: null });
+      // 부드러운 스크롤이 끝난 뒤의 실제 위치를 따라간다
+      setTimeout(spy.update, 600);
       if (result === 'gone') {
         const layout = getLayout();
         const block = layout?.blocks[blockId];
@@ -206,6 +245,16 @@ export function createController(ctx: ContentScriptContext): Controller {
 
     cancelScan() {
       scanSignal.cancelled = true;
+    },
+
+    resetLayout() {
+      const layout = getLayout();
+      if (!adapter || !layout) return;
+      jumpSignal.cancelled = true;
+      scanSignal.cancelled = true;
+      setLayout(createLayout(layout.site, layout.conversationId, Date.now()), true);
+      sync();
+      showToast('보드를 초기화하고 다시 수집했어요');
     },
   };
 

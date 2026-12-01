@@ -17,6 +17,8 @@ export interface AppState {
   window: WindowState;
   dark: boolean;
   jumpingId: string | null;
+  /** 스크롤 스파이: 채팅 화면 중앙에 가장 가까운 질문 */
+  spyId: string | null;
   toast: string | null;
   /** 전체 불러오기 진행률(0~1). 스캔 중이 아니면 null */
   scanProgress: number | null;
@@ -30,6 +32,7 @@ export const appStore = createStore<AppState>(() => ({
   window: DEFAULT_WINDOW,
   dark: false,
   jumpingId: null,
+  spyId: null,
   toast: null,
   scanProgress: null,
 }));

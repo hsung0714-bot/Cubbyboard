@@ -2,6 +2,8 @@ import type { SiteAdapter } from '../adapters';
 
 const STEP_RATIO = 0.7;
 const SETTLE_MS = 150;
+/** 맨 위에서 지연 로딩이 끝나길(scrollHeight가 멈추길) 기다리는 최대 시간 */
+const TOP_LOAD_MAX_MS = 5000;
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -14,6 +16,7 @@ export interface ScanResult {
 
 /**
  * 채팅을 맨 위부터 아래까지 화면 70%씩 내리며 매 단계 동기화해서 가상화로 숨은 질문까지 모은다.
+ * 사이트·가상화 여부와 상관없이 같은 방식으로 실제 스크롤한다(ChatGPT도 긴 대화는 가상화됨).
  * 끝나거나 취소되면 원래 스크롤 위치로 돌아간다.
  */
 export async function scanAll(
@@ -26,19 +29,27 @@ export async function scanAll(
   const collect = () => sync().forEach((id) => seen.add(id));
 
   const container = adapter.getScrollContainer();
-  if (!adapter.virtualized || !container) {
+  if (!container) {
     collect();
-    return { completed: !adapter.virtualized, seen }; // 가상화인데 스크롤 컨테이너가 없으면 실패
+    return { completed: false, seen }; // 스크롤할 곳을 못 찾으면 '못 본 블록 = 사라짐' 판정을 하지 않는다
   }
 
   const startTop = container.scrollTop;
   try {
-    container.scrollTop = 0;
-    for (;;) {
+    // 맨 위: 위쪽 지연 로딩으로 scrollHeight가 더 늘지 않을 때까지 기다린다
+    const until = Date.now() + TOP_LOAD_MAX_MS;
+    let lastHeight = -1;
+    let stable = 0;
+    while (stable < 2 && Date.now() < until) {
+      container.scrollTop = 0; // 위에 내용이 붙으면 스크롤 위치가 밀리므로 매번 다시 맨 위로
       await sleep(SETTLE_MS);
       if (signal.cancelled) return { completed: false, seen };
       collect();
+      stable = container.scrollHeight === lastHeight ? stable + 1 : 0;
+      lastHeight = container.scrollHeight;
+    }
 
+    for (;;) {
       const max = container.scrollHeight - container.clientHeight;
       onProgress(max > 0 ? Math.min(container.scrollTop / max, 1) : 1);
       if (container.scrollTop >= max - 1) return { completed: true, seen };
@@ -46,6 +57,10 @@ export async function scanAll(
       const before = container.scrollTop;
       container.scrollTop = before + container.clientHeight * STEP_RATIO;
       if (container.scrollTop === before) return { completed: true, seen }; // 더 내려가지 않음 = 끝
+
+      await sleep(SETTLE_MS);
+      if (signal.cancelled) return { completed: false, seen };
+      collect();
     }
   } finally {
     container.scrollTop = startTop;

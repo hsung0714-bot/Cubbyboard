@@ -46,6 +46,14 @@ describe('mergeSnapshot', () => {
     expect(unsorted(l)).toEqual(['a', 'b', 'c', 'd']);
   });
 
+  it('맨 아래부터 본 뒤, 겹치는 질문 없이 위쪽만 보여도 대화 순서상 앞에 들어간다 (지연 로딩)', () => {
+    let l = mergeSnapshot(empty(), [q('c', 5000), q('d', 5400)], 1).layout;
+    l = mergeSnapshot(l, [q('a', 100)], 2).layout; // 맨 위: 아는 질문이 하나도 안 보임
+    l = mergeSnapshot(l, [q('b', 1500)], 3).layout; // 내려가며 중간
+    expect(numbers(l)).toEqual({ a: 1, b: 2, c: 3, d: 4 });
+    expect(unsorted(l)).toEqual(['a', 'b', 'c', 'd']);
+  });
+
   it('사용자가 바꾼 미분류 순서는 새 블록이 들어와도 유지된다', () => {
     let l = mergeSnapshot(empty(), [q('a', 100), q('b', 200), q('c', 300)], 1).layout;
     // 사용자가 미분류를 c, a, b로 재배치
