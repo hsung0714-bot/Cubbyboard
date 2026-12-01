@@ -16,7 +16,7 @@ export function ReportForm({ site, onClose }: { site: string; onClose: () => voi
     return (
       <div className="bn-empty">
         <div className="bn-empty-title">제보를 보냈어요</div>
-        <div className="bn-empty-text">알려 주셔서 고마워요. 빠르게 살펴볼게요.</div>
+        <div className="bn-empty-text">제보해주셔서 감사합니다. 빠르게 살펴보겠습니다.</div>
         <div className="bn-empty-actions">
           <button className="bn-empty-button" onClick={onClose}>
             닫기
@@ -39,7 +39,7 @@ export function ReportForm({ site, onClose }: { site: string; onClose: () => voi
       <div className="bn-empty-title">버그 제보</div>
       <p className="bn-report-note">대화 내용은 개인 정보가 없는 부분만 적어 주세요.</p>
       <label className="bn-report-field">
-        <span>무슨 일이 있었나요? *</span>
+        <span>어떤 오류가 발생했나요? *</span>
         <textarea
           value={what}
           onChange={(e) => setWhat(e.target.value)}
@@ -50,17 +50,17 @@ export function ReportForm({ site, onClose }: { site: string; onClose: () => voi
         />
       </label>
       <label className="bn-report-field">
-        <span>다시 일으키는 방법</span>
+        <span>해당 오류가 발생하는 경로</span>
         <textarea
           value={steps}
           onChange={(e) => setSteps(e.target.value)}
-          placeholder={'1. 질문이 30개쯤 있는 긴 대화를 엶\n2. 맨 위 블록을 클릭\n3. 이동하지 않음'}
+          placeholder={'1. txt파일을 업로드했는데 인식하지 못함\n2. 맨 위 블록을 클릭했는데 이동하지 않음 \n 등등'}
           rows={3}
         />
       </label>
       <label className="bn-report-check">
         <input type="checkbox" checked={reloadFixes} onChange={(e) => setReloadFixes(e.target.checked)} />
-        새로고침하면 괜찮아져요
+        새로고침하면 괜찮아집니다.
       </label>
       <label className="bn-report-field">
         <span>답장 받을 이메일 (선택)</span>
