@@ -7,8 +7,10 @@ import {
   type SiteId,
   type WindowState,
 } from '../core/model';
+import { parseSettings, type Settings } from '../core/settings';
 
 const WINDOW_KEY = 'window';
+const SETTINGS_KEY = 'settings';
 const SAVE_DELAY = 500;
 
 export async function loadLayout(site: SiteId, conversationId: string): Promise<ConversationLayout> {
@@ -52,6 +54,24 @@ export async function loadWindow(): Promise<WindowState> {
 
 export function saveWindow(state: WindowState) {
   saveDebounced(WINDOW_KEY, state);
+}
+
+export async function loadSettings(): Promise<Settings> {
+  const got = await browser.storage.local.get(SETTINGS_KEY);
+  return parseSettings(got[SETTINGS_KEY]);
+}
+
+export function saveSettings(settings: Settings) {
+  saveDebounced(SETTINGS_KEY, settings);
+}
+
+/** 다른 탭에서 전역 설정을 바꿨을 때 */
+export function onSettingsChanged(cb: (settings: Settings) => void) {
+  const listener = (changes: Record<string, { newValue?: unknown }>, area: string) => {
+    if (area === 'local' && SETTINGS_KEY in changes) cb(parseSettings(changes[SETTINGS_KEY]!.newValue));
+  };
+  browser.storage.onChanged.addListener(listener);
+  return () => browser.storage.onChanged.removeListener(listener);
 }
 
 /** 다른 탭에서 같은 대화 배치를 바꿨을 때 */

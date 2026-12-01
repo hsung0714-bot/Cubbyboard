@@ -4,6 +4,7 @@ import { appStore } from '../runtime/state';
 import type { Controller } from '../runtime/controller';
 import { searchBlocks } from '../core/query';
 import type { ConversationLayout } from '../core/model';
+import { THEMES, resolveTheme, type Theme } from '../core/settings';
 import { FloatingWindow } from './window/FloatingWindow';
 import { Board } from './board/Board';
 import { ReportForm } from './ReportForm';
@@ -13,6 +14,7 @@ import { useOutsideClose } from './useOutsideClose';
 export function App({ controller }: { controller: Controller }) {
   const status = useStore(appStore, (s) => s.status);
   const dark = useStore(appStore, (s) => s.dark);
+  const theme = useStore(appStore, (s) => s.theme);
   const win = useStore(appStore, (s) => s.window);
   const layout = useStore(appStore, (s) => s.layout);
   const toast = useStore(appStore, (s) => s.toast);
@@ -82,7 +84,7 @@ export function App({ controller }: { controller: Controller }) {
   return (
     <div
       className="bn-root"
-      data-theme={dark ? 'dark' : 'light'}
+      data-theme={resolveTheme(theme, dark)}
       onKeyDown={(e) => {
         // 보드에 포커스가 있을 때만 들어온다(Shadow DOM 밖 키 입력은 여기 안 옴)
         const typing = (e.target as HTMLElement).closest('input, textarea, [contenteditable]');
@@ -99,26 +101,32 @@ export function App({ controller }: { controller: Controller }) {
           onChange={controller.setWindow}
           onClose={() => controller.setWindow({ open: false })}
           actions={
-            ready && (
-              <>
-                {canSearch && search}
-                {scanProgress === null ? (
-                  <button className="bn-text-btn" onClick={() => void controller.scanAll()} title="대화를 끝까지 훑어 모든 질문을 불러와요">
-                    전체 불러오기
-                  </button>
-                ) : (
-                  <>
-                    <span className="bn-scan-progress" role="status">
-                      불러오는 중 {Math.round(scanProgress * 100)}%
-                    </span>
-                    <button className="bn-text-btn" onClick={controller.cancelScan}>
-                      취소
+            <>
+              {ready && (
+                <>
+                  {canSearch && search}
+                  {scanProgress === null ? (
+                    <button
+                      className="bn-text-btn"
+                      onClick={() => void controller.scanAll()}
+                      title="대화를 끝까지 훑어 모든 질문을 불러와요"
+                    >
+                      전체 불러오기
                     </button>
-                  </>
-                )}
-                <HeaderMenu controller={controller} onReport={() => setReporting(true)} />
-              </>
-            )
+                  ) : (
+                    <>
+                      <span className="bn-scan-progress" role="status">
+                        불러오는 중 {Math.round(scanProgress * 100)}%
+                      </span>
+                      <button className="bn-text-btn" onClick={controller.cancelScan}>
+                        취소
+                      </button>
+                    </>
+                  )}
+                </>
+              )}
+              <HeaderMenu controller={controller} ready={ready} theme={theme} onReport={() => setReporting(true)} />
+            </>
           }
         >
           {win.collapsed ? (
@@ -161,7 +169,19 @@ export function App({ controller }: { controller: Controller }) {
   );
 }
 
-function HeaderMenu({ controller, onReport }: { controller: Controller; onReport: () => void }) {
+const THEME_LABEL: Record<Theme, string> = { auto: '자동', light: '라이트', dark: '다크' };
+
+function HeaderMenu({
+  controller,
+  ready,
+  theme,
+  onReport,
+}: {
+  controller: Controller;
+  ready: boolean;
+  theme: Theme;
+  onReport: () => void;
+}) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useOutsideClose(ref, open, () => setOpen(false));
@@ -178,6 +198,21 @@ function HeaderMenu({ controller, onReport }: { controller: Controller; onReport
       </button>
       {open && (
         <div className="bn-menu" role="menu">
+          <div className="bn-menu-label">테마</div>
+          <div className="bn-menu-seg" role="group" aria-label="테마">
+            {THEMES.map((t) => (
+              <button
+                key={t}
+                role="menuitemradio"
+                aria-checked={theme === t}
+                className={theme === t ? 'is-active' : undefined}
+                onClick={() => controller.setTheme(t)}
+              >
+                {THEME_LABEL[t]}
+              </button>
+            ))}
+          </div>
+          <div className="bn-menu-sep" role="separator" />
           <button
             role="menuitem"
             onClick={() => {
@@ -187,18 +222,20 @@ function HeaderMenu({ controller, onReport }: { controller: Controller; onReport
           >
             버그 제보
           </button>
-          <button
-            role="menuitem"
-            className="is-danger"
-            onClick={() => {
-              setOpen(false);
-              if (confirm('이 대화의 보드를 초기화할까요?\n그룹·이름·색·핀이 모두 지워지고 질문을 다시 수집해요.')) {
-                controller.resetLayout();
-              }
-            }}
-          >
-            이 대화 보드 초기화
-          </button>
+          {ready && (
+            <button
+              role="menuitem"
+              className="is-danger"
+              onClick={() => {
+                setOpen(false);
+                if (confirm('이 대화의 보드를 초기화할까요?\n그룹·이름·색·핀이 모두 지워지고 질문을 다시 수집해요.')) {
+                  controller.resetLayout();
+                }
+              }}
+            >
+              이 대화 보드 초기화
+            </button>
+          )}
         </div>
       )}
     </div>
@@ -244,7 +281,10 @@ function GroupChips({ layout, onPick }: { layout: ConversationLayout; onPick: (g
   );
 }
 
-type BodyProps = { status: string; controller: Controller; onReport: () => void } & Omit<Parameters<typeof Board>[0], 'controller'>;
+type BodyProps = { status: string; controller: Controller; onReport: () => void } & Omit<
+  Parameters<typeof Board>[0],
+  'controller'
+>;
 
 const NEW_CHAT_TEXT = '질문을 보내면 블록이 생겨요. 블록이 나타나지 않으면 새로고침해 주세요.';
 /** 대화 주소는 생겼는데 이만큼 지나도 블록이 없으면 새로고침 안내 */

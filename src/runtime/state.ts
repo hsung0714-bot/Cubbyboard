@@ -1,4 +1,5 @@
 import { createStore } from 'zustand/vanilla';
+import { DEFAULT_SETTINGS, type Theme } from '../core/settings';
 import { DEFAULT_WINDOW, type ConversationLayout, type SiteId, type WindowState } from '../core/model';
 
 export type BoardStatus =
@@ -15,7 +16,9 @@ export interface AppState {
   /** 지금 DOM에 렌더링된 블록 ID */
   renderedIds: string[];
   window: WindowState;
+  /** 사이트가 다크 모드인지 (theme이 auto일 때 씀) */
   dark: boolean;
+  theme: Theme;
   jumpingId: string | null;
   /** 스크롤 스파이: 채팅 화면 중앙에 가장 가까운 질문 */
   spyId: string | null;
@@ -31,6 +34,7 @@ export const appStore = createStore<AppState>(() => ({
   renderedIds: [],
   window: DEFAULT_WINDOW,
   dark: false,
+  theme: DEFAULT_SETTINGS.theme,
   jumpingId: null,
   spyId: null,
   toast: null,

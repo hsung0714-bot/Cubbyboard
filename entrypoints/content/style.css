@@ -10,6 +10,7 @@
   --bn-text-2: #6b6a66;
   --bn-text-3: #9a9893;
   --bn-accent: #378add;
+  --bn-danger: #d9534f;
   --bn-shadow: 0 8px 28px rgba(0, 0, 0, 0.14), 0 2px 6px rgba(0, 0, 0, 0.08);
 
   font-family: -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Pretendard', 'Noto Sans KR', 'Segoe UI',
@@ -29,6 +30,7 @@
   --bn-text-2: #b0aea6;
   --bn-text-3: #7d7b74;
   --bn-accent: #6aa8ea;
+  --bn-danger: #f07a76;
   --bn-shadow: 0 8px 28px rgba(0, 0, 0, 0.5), 0 2px 6px rgba(0, 0, 0, 0.3);
 }
 
@@ -500,7 +502,37 @@
   background: var(--bn-bg-soft);
 }
 .bn-menu button.is-danger {
-  color: #d9534f;
+  color: var(--bn-danger);
+}
+.bn-menu-label {
+  padding: 4px 8px 2px;
+  font-size: 11px;
+  color: var(--bn-text-3);
+}
+.bn-menu-seg {
+  display: flex;
+  gap: 2px;
+  margin: 2px 4px 4px;
+  padding: 2px;
+  border-radius: 6px;
+  background: var(--bn-bg-soft);
+}
+.bn-menu .bn-menu-seg button {
+  flex: 1;
+  padding: 4px 6px;
+  text-align: center;
+  color: var(--bn-text-2);
+}
+.bn-menu .bn-menu-seg button.is-active {
+  background: var(--bn-bg);
+  color: var(--bn-accent);
+  font-weight: 600;
+  box-shadow: 0 0 0 1px var(--bn-border);
+}
+.bn-menu-sep {
+  height: 1px;
+  margin: 2px 0;
+  background: var(--bn-border);
 }
 
 .bn-add-column {
@@ -832,7 +864,7 @@
 }
 .bn-report-error {
   margin: 0;
-  color: #e5484d;
+  color: var(--bn-danger);
 }
 .bn-empty-button.is-primary {
   background: var(--bn-accent);
@@ -847,3 +879,4 @@
   opacity: 0.5;
   cursor: default;
 }
+
