@@ -1,4 +1,4 @@
-import { useRef, useState, type HTMLAttributes, type Ref } from 'react';
+import { useEffect, useRef, useState, type HTMLAttributes, type MouseEvent, type Ref } from 'react';
 import type { BlockMeta } from '../../core/model';
 import { useOutsideClose } from '../useOutsideClose';
 import { RenameInput } from '../RenameInput';
@@ -12,6 +12,9 @@ export const BLOCK_COLORS = [
   { name: '파랑', value: '#3E8EE0' },
   { name: '보라', value: '#8E6CD8' },
 ];
+
+/** 한 번 클릭을 이동으로 확정하기까지 기다리는 시간 (그 안에 두 번째 클릭이 오면 제목 수정) */
+const DOUBLE_CLICK_MS = 250;
 
 export interface BlockActions {
   rename: (title: string) => void;
@@ -56,6 +59,22 @@ export function BlockCard({
   const wrapRef = useRef<HTMLDivElement>(null);
   useOutsideClose(wrapRef, open !== null, () => setOpen(null));
 
+  const clickTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(clickTimer.current), []);
+  const startRename = () => {
+    clearTimeout(clickTimer.current);
+    setOpen(null);
+    setRenaming(true);
+  };
+  // 한 번 클릭은 잠깐 기다렸다 이동, 더블클릭이면 이동하지 않고 제목 수정
+  const onCardClick = (e: MouseEvent) => {
+    if (renaming || !onJump) return;
+    clearTimeout(clickTimer.current);
+    if (!actions) return onJump();
+    if (e.detail >= 2) return startRename();
+    clickTimer.current = setTimeout(onJump, DOUBLE_CLICK_MS);
+  };
+
   const title = block.customTitle || block.preview || '(빈 질문)';
   const cls = [
     'bn-block',
@@ -86,8 +105,16 @@ export function BlockCard({
       className={cls}
       data-block-id={block.id}
       style={{ ...style, ...(block.color ? { ['--bn-block-color' as string]: block.color } : null) }}
-      title={open || renaming ? undefined : block.missing ? '대화에서 사라진 질문이에요' : block.preview}
-      onClick={renaming ? undefined : onJump}
+      title={
+        open || renaming
+          ? undefined
+          : block.missing
+            ? '대화에서 사라진 질문이에요'
+            : block.customTitle
+              ? `원래 질문: ${block.preview}`
+              : block.preview
+      }
+      onClick={onCardClick}
       onKeyDown={(e) => {
         if (!renaming && (e.key === 'Enter' || e.key === ' ') && e.target === e.currentTarget) {
           e.preventDefault();
@@ -112,6 +139,11 @@ export function BlockCard({
             ★
           </span>
         )}
+        {block.customTitle && (
+          <span className="bn-renamed-mark" aria-label="제목을 바꾼 블록">
+            ✎
+          </span>
+        )}
         {block.missing && <span className="bn-missing-label">사라짐</span>}
       </span>
       {renaming ? (
@@ -133,6 +165,17 @@ export function BlockCard({
 
       {actions && (
         <div className="bn-block-menu-wrap" ref={wrapRef} {...stop}>
+          <button className="bn-icon-btn bn-block-more" aria-label="제목 수정" title="제목 수정 (더블클릭)" onClick={startRename}>
+            <svg width="11" height="11" viewBox="0 0 12 12" aria-hidden="true">
+              <path
+                d="M8.5 1.5l2 2L4 10H2V8z"
+                stroke="currentColor"
+                strokeWidth="1.3"
+                fill="none"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </button>
           <button
             className="bn-icon-btn bn-block-more"
             aria-label="블록 메뉴"
@@ -144,7 +187,7 @@ export function BlockCard({
           </button>
           {open === 'menu' && (
             <div className="bn-menu" role="menu">
-              <button role="menuitem" onClick={pick(() => setRenaming(true))}>
+              <button role="menuitem" onClick={startRename}>
                 이름 바꾸기
               </button>
               <div className="bn-swatches" role="group" aria-label="색">

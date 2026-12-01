@@ -529,6 +529,8 @@
   position: absolute;
   top: 3px;
   right: 3px;
+  display: flex;
+  gap: 2px;
 }
 .bn-block-more {
   width: 20px;
@@ -712,4 +714,10 @@
 }
 .bn-empty-button:hover {
   background: var(--bn-bg-soft);
+}
+
+/* 제목을 바꾼 블록 표시 (마우스를 올리면 카드 툴팁에 원래 질문) */
+.bn-renamed-mark {
+  font-size: 10px;
+  color: var(--bn-text-3);
 }
