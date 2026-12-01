@@ -646,3 +646,25 @@
 .bn-window.is-collapsed {
   overflow: visible;
 }
+
+/* ---------- 빈 상태 버튼 ---------- */
+
+.bn-empty-actions {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  margin-top: 10px;
+}
+.bn-empty-actions .bn-empty-action {
+  margin-top: 0;
+}
+.bn-empty-button {
+  padding: 5px 12px;
+  border-radius: 6px;
+  border: 1px solid var(--bn-border-strong);
+  font-size: 12px;
+}
+.bn-empty-button:hover {
+  background: var(--bn-bg-soft);
+}
