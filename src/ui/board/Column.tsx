@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { useDraggable, useDroppable } from '@dnd-kit/core';
 import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { UNSORTED_ID, type BlockMeta, type Group } from '../../core/model';
@@ -57,19 +58,23 @@ export function columnColor(group: Group) {
 
 export function Column({ group, view, editing, onEdit, onRename, onSort, onDelete, onMove, onColor, first, last }: Props) {
   const unsorted = group.id === UNSORTED_ID;
-  const { setNodeRef, setActivatorNodeRef, attributes, listeners, transform, transition, isDragging } = useSortable({
-    id: colId(group.id),
-    data: { type: 'column', groupId: group.id },
-    disabled: { draggable: editing, droppable: false },
-  });
+  // 그룹은 헤더로만 잡는다. 놓일 자리는 Board가 포인터 위치로 계산하고, droppable은 블록을 놓을 열로 쓴다
+  const data = { type: 'column', groupId: group.id };
+  const drag = useDraggable({ id: colId(group.id), data, disabled: editing });
+  const drop = useDroppable({ id: colId(group.id), data });
 
   const color = columnColor(group);
   return (
     <section
-      ref={setNodeRef}
-      className={['bn-column', unsorted && 'is-unsorted', color.className, isDragging && 'is-placeholder'].filter(Boolean).join(' ')}
+      ref={(el) => {
+        drag.setNodeRef(el);
+        drop.setNodeRef(el);
+      }}
+      className={['bn-column', unsorted && 'is-unsorted', color.className, drag.isDragging && 'is-placeholder']
+        .filter(Boolean)
+        .join(' ')}
       data-group-id={group.id}
-      style={{ ...color.style, transform: CSS.Translate.toString(transform), transition }}
+      style={color.style}
     >
       <ColumnHead
         group={group}
@@ -81,7 +86,7 @@ export function Column({ group, view, editing, onEdit, onRename, onSort, onDelet
         onMoveLeft={first ? undefined : () => onMove(-1)}
         onMoveRight={last ? undefined : () => onMove(1)}
         onColor={onColor}
-        handle={{ ref: setActivatorNodeRef, ...attributes, ...listeners }}
+        handle={{ ref: drag.setActivatorNodeRef, ...drag.attributes, ...drag.listeners }}
       />
       <ColumnBody group={group} view={view} />
     </section>

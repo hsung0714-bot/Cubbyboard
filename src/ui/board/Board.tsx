@@ -14,7 +14,6 @@ import {
   type DragOverEvent,
   type Over,
 } from '@dnd-kit/core';
-import { rectSortingStrategy, SortableContext } from '@dnd-kit/sortable';
 import { appStore } from '../../runtime/state';
 import type { Controller } from '../../runtime/controller';
 import { displayNumbers } from '../../core/order';
@@ -31,7 +30,8 @@ import {
   togglePin,
 } from '../../core/layout-ops';
 import { pinnedIds } from '../../core/query';
-import { findGroup, placeGroup } from '../../core/lanes';
+import { findGroup, placeGroup, type GroupTarget } from '../../core/lanes';
+import { dropAt, type DropLine, type LaneBox } from './lane-drop';
 import { BlockCard } from './BlockCard';
 import { cardProps, Column, ColumnBody, ColumnHead, colId, columnColor, type BlockView } from './Column';
 
@@ -41,19 +41,11 @@ const groupOf = (l: ConversationLayout, blockId: string) => l.groups.find((g) =>
 
 /**
  * 블록이면: 포인터 아래 열을 찾고, 그 열 안에서 가장 가까운 블록(빈 열이면 열 자체).
- * 열이면: 열들 중 가장 가까운 것.
+ * 그룹(열)이면: 충돌 없음. 놓일 자리는 포인터 위치로 따로 계산한다(dropAt).
  */
 const collision: CollisionDetection = (args) => {
   const containers = args.droppableContainers;
-  if (dataOf(args.active)?.type === 'column') {
-    return closestCenter({
-      ...args,
-      droppableContainers: containers.filter((c) => {
-        const d = c.data.current as DragData | undefined;
-        return d?.type === 'column';
-      }),
-    });
-  }
+  if (dataOf(args.active)?.type === 'column') return [];
   const columns = containers.filter((c) => (c.data.current as DragData | undefined)?.type === 'column');
   const [col] = pointerWithin({ ...args, droppableContainers: columns });
   if (!col) return [];
@@ -64,6 +56,17 @@ const collision: CollisionDetection = (args) => {
   });
   return blocks.length ? closestCenter({ ...args, droppableContainers: blocks }) : [col];
 };
+
+/** 레인·그룹 사각형을 화면 좌표로 잰다 */
+function measureLanes(root: HTMLElement): LaneBox[] {
+  return [...root.querySelectorAll<HTMLElement>(':scope > .bn-lane')].map((lane) => ({
+    box: lane.getBoundingClientRect(),
+    groups: [...lane.querySelectorAll<HTMLElement>(':scope > .bn-column')].map((col) => ({
+      id: col.dataset.groupId!,
+      box: col.getBoundingClientRect(),
+    })),
+  }));
+}
 
 /** 보드 스크롤 영역 안으로 el이 보이게. start면 왼쪽 위에 맞춘다 */
 function revealInBoard(board: HTMLElement, el: Element, start = false) {
@@ -101,6 +104,9 @@ export function Board({ controller, matches, focusGroup, onFocusGroupDone }: Pro
   const [preview, setPreview] = useState<ConversationLayout | null>(null);
   const [active, setActive] = useState<{ id: string; type: DragData['type'] } | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
+  // 그룹을 끄는 중 놓일 자리와 미리보기 선(.bn-columns 기준 좌표)
+  const [drop, setDrop] = useState<{ target: GroupTarget; line: DropLine } | null>(null);
+  const lanesRef = useRef<HTMLDivElement>(null);
 
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }));
   const numbers = useMemo(() => (layout ? displayNumbers(layout.blocks) : new Map<string, number>()), [layout]);
@@ -121,6 +127,22 @@ export function Board({ controller, matches, focusGroup, onFocusGroupDone }: Pro
     if (board && el) revealInBoard(board, el, true);
     if (focusGroup) onFocusGroupDone();
   }, [focusGroup]);
+
+  useEffect(() => {
+    const root = lanesRef.current;
+    const groupId = active?.type === 'column' ? active.id.slice(colId('').length) : null;
+    if (!root || !groupId) return;
+    const onMove = (e: PointerEvent) => {
+      const found = dropAt(measureLanes(root), e.clientX, e.clientY);
+      // 놓아도 그대로인 자리면 선을 숨긴다 (드래그 중 동기화로 배치가 바뀌어도 최신 배치로 판단)
+      const current = appStore.getState().layout;
+      if (!found || !current || placeGroup(current, groupId, found.target) === current) return setDrop(null);
+      const r = root.getBoundingClientRect();
+      setDrop({ target: found.target, line: { ...found.line, x: found.line.x - r.left, y: found.line.y - r.top } });
+    };
+    document.addEventListener('pointermove', onMove, true);
+    return () => document.removeEventListener('pointermove', onMove, true);
+  }, [active]);
 
   if (!layout || !shown) return null;
 
@@ -162,16 +184,12 @@ export function Board({ controller, matches, focusGroup, onFocusGroupDone }: Pro
     const overData = dataOf(over);
     setPreview(null);
     setActive(null);
-    if (!p || !over || !data || !overData) return;
-
-    if (data.type === 'column') {
-      update((l) => {
-        const from = findGroup(l.lanes, data.groupId);
-        const to = findGroup(l.lanes, overData.groupId);
-        return from && to ? placeGroup(l, data.groupId, { newLane: to.lane + (to.lane > from.lane ? 1 : 0) }) : l;
-      });
+    setDrop(null);
+    if (data?.type === 'column') {
+      if (drop) update((l) => placeGroup(l, data.groupId, drop.target));
       return;
     }
+    if (!p || !over || !data || !overData) return;
     const id = String(active.id);
     const to = groupOf(p, id);
     if (!to) return;
@@ -202,6 +220,7 @@ export function Board({ controller, matches, focusGroup, onFocusGroupDone }: Pro
       onDragCancel={() => {
         setPreview(null);
         setActive(null);
+        setDrop(null);
       }}
     >
       {pinned.length > 0 && (
@@ -234,43 +253,52 @@ export function Board({ controller, matches, focusGroup, onFocusGroupDone }: Pro
         onTouchMove={markUserScroll}
         onKeyDown={markUserScroll}
       >
-        <div className="bn-columns">
-          <SortableContext items={shown.groups.map((g) => colId(g.id))} strategy={rectSortingStrategy}>
-            {shown.lanes.map((lane, li) => (
-              // 레인 = 세로 줄. 그룹이 여럿이면 각 그룹에 최대 높이를 주고 그룹 안에서 스크롤
-              <div key={li} className={`bn-lane${lane.length > 1 ? ' is-multi' : ''}`} data-lane={li}>
-                {lane.map((groupId) => {
-                  const group = shown.groups.find((g) => g.id === groupId)!;
-                  return (
-                    <Column
-                      key={group.id}
-                      group={group}
-                      view={view}
-                      editing={editingId === group.id}
-                      onEdit={(on) => setEditingId(on ? group.id : null)}
-                      onRename={(name) => {
-                        update((l) => renameGroup(l, group.id, name));
-                        setEditingId(null);
-                      }}
-                      onSort={() => update((l) => sortGroupByConversation(l, group.id))}
-                      onDelete={() => update((l) => deleteGroup(l, group.id))}
-                      onMove={(by) =>
-                        update((l) =>
-                          placeGroup(l, group.id, { newLane: findGroup(l.lanes, group.id)!.lane + (by > 0 ? 2 : -1) }),
-                        )
-                      }
-                      onColor={(color) => update((l) => setGroupColor(l, group.id, color))}
-                      first={li === 0}
-                      last={li === shown.lanes.length - 1}
-                    />
-                  );
-                })}
-              </div>
-            ))}
-          </SortableContext>
+        <div className="bn-columns" ref={lanesRef}>
+          {shown.lanes.map((lane, li) => (
+            // 레인 = 세로 줄. 그룹이 여럿이면 각 그룹에 최대 높이를 주고 그룹 안에서 스크롤
+            <div key={li} className={`bn-lane${lane.length > 1 ? ' is-multi' : ''}`} data-lane={li}>
+              {lane.map((groupId) => {
+                const group = shown.groups.find((g) => g.id === groupId)!;
+                return (
+                  <Column
+                    key={group.id}
+                    group={group}
+                    view={view}
+                    editing={editingId === group.id}
+                    onEdit={(on) => setEditingId(on ? group.id : null)}
+                    onRename={(name) => {
+                      update((l) => renameGroup(l, group.id, name));
+                      setEditingId(null);
+                    }}
+                    onSort={() => update((l) => sortGroupByConversation(l, group.id))}
+                    onDelete={() => update((l) => deleteGroup(l, group.id))}
+                    onMove={(by) =>
+                      update((l) =>
+                        placeGroup(l, group.id, { newLane: findGroup(l.lanes, group.id)!.lane + (by > 0 ? 2 : -1) }),
+                      )
+                    }
+                    onColor={(color) => update((l) => setGroupColor(l, group.id, color))}
+                    first={li === 0}
+                    last={li === shown.lanes.length - 1}
+                  />
+                );
+              })}
+            </div>
+          ))}
           <button className="bn-column bn-add-column" onClick={addGroup}>
             + 새 그룹
           </button>
+          {drop && (
+            <div
+              className={`bn-drop-line is-${drop.line.dir}`}
+              style={
+                drop.line.dir === 'h'
+                  ? { left: drop.line.x, top: drop.line.y, width: drop.line.length }
+                  : { left: drop.line.x, top: drop.line.y, height: drop.line.length }
+              }
+              aria-hidden="true"
+            />
+          )}
         </div>
       </div>
       {/* 보드(Shadow root) 안에 렌더링해야 스타일이 유지된다. .bn-board 밖에 둬서 container 격리에 갇히지 않게 */}
