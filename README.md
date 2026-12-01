@@ -2,11 +2,17 @@
 
 > AI 대화 질문을 블록으로 정리하는 보드
 
-AI 채팅(Claude, ChatGPT)의 질문들을 블록으로 보여주고, 사용자가 직접 그룹으로 정리하며, 블록을 클릭하면 해당 질문으로 이동하는 크롬 확장입니다. 데이터는 브라우저 안(`chrome.storage.local`)에만 저장합니다.
+AI 채팅(Claude, ChatGPT, Gemini)의 질문들을 블록으로 보여주고, 사용자가 직접 그룹으로 정리하며, 블록을 클릭하면 해당 질문으로 이동하는 크롬 확장입니다. 데이터는 브라우저 안(`chrome.storage.local`)에만 저장합니다.
 
 현재 상태: **3단계** — 떠 있는 보드 창, 질문 자동 수집, 클릭 이동(Claude 가상화 대응), 사라진 질문 감지,
 그룹 만들기·이름 바꾸기·삭제, 블록·열 드래그 분류, 대화 순서로 정렬, 전체 질문 불러오기,
 블록 이름·색·핀, 검색(`/`), 스크롤 스파이, 창 도킹(화면 맨 위로 끌어 올리기)·접기.
+
+## 지원 사이트 (스토어 설명용)
+
+- Claude — claude.ai
+- ChatGPT — chatgpt.com (chat.openai.com)
+- Gemini — gemini.google.com
 
 ## 개발
 
@@ -47,3 +53,6 @@ tests/core/             vitest
 |---|---|---|---|---|---|
 | Claude | `[data-testid="user-message"]` | 조상의 `data-turn-key` | 있음 | 질문의 스크롤 조상 | `[data-turn-key]` |
 | ChatGPT | `[data-chatgpt-search-unit-key$=":user"]` (대체: `[data-conversation-role="user"]`) | `data-chatgpt-search-message-ids` | 긴 대화에서 있음 (짧은 대화는 전부 렌더링) | `div.thread-scroll-container` (없으면 스크롤 조상) | `[data-chatgpt-search-unit-key]` (질문·답변) |
+| Gemini | `user-query` (텍스트: `.query-text-line`, `.cdk-visually-hidden` 제외 / 파일만: `user-query-file-preview [data-test-id="filename-label"]`) | 턴 `div.conversation-container`의 `id` (16자리 hex, 순번 id `#user-query-content-N`은 쓰지 않음) | 있음 (위로 가면 예전 턴을 더 불러옴) | `infinite-scroller.chat-history` | `.conversation-container` (질문+답변) |
+
+Gemini 대화 ID는 경로의 마지막 hex 세그먼트(`/app/<id>`, `/u/1/app/<id>`, `/gem/<gem>/<id>`). Angular 자동 생성 속성(`_ngcontent-*`, `ng-star-inserted`)은 셀렉터에 쓰지 않는다.
