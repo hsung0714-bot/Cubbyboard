@@ -609,3 +609,35 @@
   color: var(--bn-text-3);
   white-space: nowrap;
 }
+
+/* 접힌 창: 헤더 + 그룹 칩 */
+.bn-window.is-collapsed .bn-header {
+  border-bottom: none;
+}
+.bn-group-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0 10px 8px;
+}
+
+/* 도킹: 화면 위쪽 가로 띠 */
+.bn-window.is-docked {
+  border-radius: 0 0 12px 12px;
+  border-top: none;
+}
+.bn-window.is-dock-hint {
+  box-shadow: 0 0 0 2px var(--bn-accent), var(--bn-shadow);
+}
+.bn-resize-bottom {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 6px;
+  cursor: ns-resize;
+  touch-action: none;
+}
+.bn-resize-bottom:hover {
+  background: var(--bn-border-strong);
+}
