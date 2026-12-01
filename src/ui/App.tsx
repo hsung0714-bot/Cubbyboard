@@ -7,6 +7,7 @@ import type { ConversationLayout } from '../core/model';
 import { FloatingWindow } from './window/FloatingWindow';
 import { Board } from './board/Board';
 import { ReportForm } from './ReportForm';
+import { CubbyMark } from './brand/CubbyMark';
 import { useOutsideClose } from './useOutsideClose';
 
 export function App({ controller }: { controller: Controller }) {
@@ -145,8 +146,15 @@ export function App({ controller }: { controller: Controller }) {
           {toast && <div className="bn-toast" role="status">{toast}</div>}
         </FloatingWindow>
       ) : (
-        <button className="bn-launcher" onClick={() => controller.setWindow({ open: true })} title="Cubby 열기 (Alt+B)">
-          Cubby {count > 0 && <span className="bn-launcher-count">{count}</span>}
+        <button
+          className="bn-launcher"
+          onClick={() => controller.setWindow({ open: true })}
+          title="Cubby 열기 (Alt+B)"
+          aria-label={`Cubby 열기, 질문 ${count}개`}
+        >
+          <CubbyMark size={22} />
+          {layout && <LauncherBars layout={layout} />}
+          <span className="bn-launcher-count">{count}</span>
         </button>
       )}
     </div>
@@ -194,6 +202,25 @@ function HeaderMenu({ controller, onReport }: { controller: Controller; onReport
         </div>
       )}
     </div>
+  );
+}
+
+const BARS_MAX = 6;
+const BAR_MAX_H = 20;
+const BAR_MIN_H = 3;
+
+/** 런처의 미니 보드: 그룹 순서대로 막대, 높이는 가장 많은 그룹 대비 블록 수 */
+function LauncherBars({ layout }: { layout: ConversationLayout }) {
+  const groups = layout.groups;
+  const most = Math.max(1, ...groups.map((g) => g.blockIds.length));
+  const height = (n: number) => (n ? Math.max(BAR_MIN_H, Math.round((BAR_MAX_H * n) / most)) : BAR_MIN_H);
+  return (
+    <span className="bn-launcher-bars" aria-hidden="true">
+      {groups.slice(0, BARS_MAX).map((g) => (
+        <span key={g.id} style={{ height: height(g.blockIds.length), background: g.color }} />
+      ))}
+      {groups.length > BARS_MAX && <span className="is-more" />}
+    </span>
   );
 }
 

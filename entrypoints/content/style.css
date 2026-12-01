@@ -67,7 +67,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 7px 8px 7px 10px;
+  padding: 9px 8px 9px 10px;
   border-bottom: 1px solid var(--bn-border);
   cursor: move;
   user-select: none;
@@ -75,18 +75,35 @@
   flex-shrink: 0;
 }
 
-.bn-grip {
-  fill: var(--bn-text-3);
+.bn-mark {
+  display: block;
+  flex-shrink: 0;
 }
 
 .bn-title {
-  font-weight: 600;
-  font-size: 13px;
+  font-weight: 700;
+  font-size: 15px;
+  letter-spacing: -0.01em;
 }
 
-.bn-count {
-  font-size: 12px;
-  color: var(--bn-text-3);
+/* 브랜드 주황은 마크·개수 배지에만. 조작 색(--bn-accent)과 섞지 않는다 */
+.bn-root {
+  --bn-badge-bg: #faeeda;
+  --bn-badge-text: #633806;
+}
+.bn-root[data-theme='dark'] {
+  --bn-badge-bg: rgba(240, 140, 46, 0.18);
+  --bn-badge-text: #f5b76e;
+}
+.bn-count,
+.bn-launcher-count {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--bn-badge-bg);
+  color: var(--bn-badge-text);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 16px;
 }
 
 .bn-spacer {
@@ -354,18 +371,35 @@
   bottom: 120px;
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 6px 12px;
+  gap: 8px;
+  height: 36px;
+  padding: 0 10px 0 7px;
   border-radius: 999px;
   background: var(--bn-bg);
   border: 1px solid var(--bn-border-strong);
   box-shadow: var(--bn-shadow);
-  font-size: 12px;
-  font-weight: 600;
+  transition: transform 0.12s ease, border-color 0.12s ease;
 }
-.bn-launcher-count {
-  font-weight: 400;
-  color: var(--bn-text-3);
+.bn-launcher:hover {
+  border-color: var(--bn-text-3);
+  transform: translateY(-1px);
+}
+/* 미니 보드: 그룹마다 세로 막대(높이 = 블록 수 비례) */
+.bn-launcher-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 20px;
+}
+.bn-launcher-bars > span {
+  width: 5px;
+  border-radius: 1.5px;
+  background: var(--bn-text-3);
+}
+.bn-launcher-bars > .is-more {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
 }
 
 /* ---------- 2단계: 헤더 버튼·그룹·드래그 ---------- */

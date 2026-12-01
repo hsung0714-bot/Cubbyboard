@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import type { WindowMode, WindowState } from '../../core/model';
 import { EDGES, resizeRect, type Edge } from './resize';
+import { CubbyMark } from '../brand/CubbyMark';
 
 const MIN_W = 220;
 const MIN_H = 140;
@@ -131,9 +132,7 @@ export function FloatingWindow({ state, count, onChange, onClose, actions, child
         onPointerDown={(e) => startPointer(e, 'move')}
         title={docked ? '아래로 끌어내리면 떠 있는 창으로' : '화면 맨 위로 끌어 올리면 위쪽에 붙어요'}
       >
-        <svg className="bn-grip" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
-          {[3, 7, 11].map((cx) => [4, 10].map((cy) => <circle key={`${cx}-${cy}`} cx={cx} cy={cy} r="1.2" />))}
-        </svg>
+        <CubbyMark size={18} />
         <span className="bn-title">Cubby</span>
         <span className="bn-count">{count}</span>
         <span className="bn-spacer" />
