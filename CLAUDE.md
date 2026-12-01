@@ -5,7 +5,7 @@ WXT + React 19 + TypeScript + zustand + dnd-kit. 데이터는 `chrome.storage.lo
 
 ## 꼭 지켜야 할 설계 원칙
 
-1. 모든 블록은 사용자가 마음대로 분류하고 순서를 바꿀 수 있다(미분류 포함). 확장이 자동 정렬로 사용자 배치를 덮어쓰면 안 된다. 정렬은 사용자가 "대화 순서로 정렬"을 눌렀을 때만 한다.
+1. 모든 블록은 사용자가 마음대로 분류하고 순서를 바꿀 수 있다(미분류 포함). 확장이 자동 정렬로 사용자 배치를 덮어쓰면 안 된다. 정렬은 사용자가 "대화 순서로 정렬"을 눌렀을 때만 한다. 핀·검색·스크롤 스파이처럼 블록을 강조하거나 따로 보여주는 기능도 그룹 안 순서는 바꾸지 않는다.
 2. 미분류 그룹(id: `'unsorted'`)은 항상 `groups[0]`이고 삭제할 수 없다. 열 순서를 바꿀 때도 맨 앞에 고정한다.
 3. 새로 발견된 질문은 미분류로 들어간다. 이 삽입 로직은 `src/core/merge.ts`에 있으며 함부로 바꾸지 않는다.
 4. `src/core/`는 순수하게 유지한다. DOM, 크롬 API, React를 import하지 않는다.
@@ -14,9 +14,10 @@ WXT + React 19 + TypeScript + zustand + dnd-kit. 데이터는 `chrome.storage.lo
 ## 폴더 역할
 
 - `src/adapters/`: 사이트별 DOM 지식(셀렉터, 스크롤 컨테이너, 대화 ID). 사이트 구조가 바뀌면 여기만 고친다.
-- `src/core/`: 순수 함수(병합, 이동 계획, 배치 조작 `layout-ops.ts`). vitest로 테스트(`tests/core/`).
-- `src/runtime/`: DOM·크롬 API와 core를 잇는 층(`controller`, `jumper`, `scanner`, `storage`, `state`).
+- `src/core/`: 순수 함수(병합, 이동 계획, 배치 조작 `layout-ops.ts`, 읽기 전용 질의 `query.ts`). vitest로 테스트(`tests/core/`).
+- `src/runtime/`: DOM·크롬 API와 core를 잇는 층(`controller`, `jumper`, `scanner`, `spy`, `storage`, `state`).
 - `src/ui/`: React(떠 있는 창, 보드, 드래그). UI는 배치를 `controller.updateLayout(fn)`으로만 바꾼다.
+  창 상태(`WindowState`)는 전역 저장: `mode`는 floating/docked, 접기는 별도 `collapsed`(도킹 중에도 접을 수 있음).
 - `entrypoints/`: WXT 진입점. `content/style.css`가 보드 스타일.
 
 ## 개발 명령어
