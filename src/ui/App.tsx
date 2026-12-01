@@ -7,6 +7,7 @@ import type { ConversationLayout } from '../core/model';
 import { FloatingWindow } from './window/FloatingWindow';
 import { Board } from './board/Board';
 import { REPORT_URL } from './constants';
+import { useOutsideClose } from './useOutsideClose';
 
 export function App({ controller }: { controller: Controller }) {
   const status = useStore(appStore, (s) => s.status);
@@ -112,6 +113,7 @@ export function App({ controller }: { controller: Controller }) {
                     </button>
                   </>
                 )}
+                <HeaderMenu controller={controller} />
               </>
             )
           }
@@ -141,6 +143,41 @@ export function App({ controller }: { controller: Controller }) {
         <button className="bn-launcher" onClick={() => controller.setWindow({ open: true })} title="Cubby 열기 (Alt+B)">
           Cubby {count > 0 && <span className="bn-launcher-count">{count}</span>}
         </button>
+      )}
+    </div>
+  );
+}
+
+function HeaderMenu({ controller }: { controller: Controller }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useOutsideClose(ref, open, () => setOpen(false));
+  return (
+    <div className="bn-menu-wrap" ref={ref}>
+      <button
+        className="bn-icon-btn bn-menu-btn"
+        onClick={() => setOpen((o) => !o)}
+        aria-label="보드 메뉴"
+        aria-haspopup="menu"
+        aria-expanded={open}
+      >
+        ⋯
+      </button>
+      {open && (
+        <div className="bn-menu" role="menu">
+          <button
+            role="menuitem"
+            className="is-danger"
+            onClick={() => {
+              setOpen(false);
+              if (confirm('이 대화의 보드를 초기화할까요?\n그룹·이름·색·핀이 모두 지워지고 질문을 다시 수집해요.')) {
+                controller.resetLayout();
+              }
+            }}
+          >
+            이 대화 보드 초기화
+          </button>
+        </div>
       )}
     </div>
   );

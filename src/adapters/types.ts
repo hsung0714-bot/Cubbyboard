@@ -11,7 +11,7 @@ export interface RenderedQuestionEl extends RenderedQuestion {
  */
 export interface SiteAdapter {
   site: SiteId;
-  /** 화면 근처 메시지만 DOM에 남기는 사이트인지 (Claude: true) */
+  /** 화면 근처 메시지만 DOM에 남기는 사이트인지 (Claude·ChatGPT 모두 true). 정보용이며 로직을 이 값으로 가르지 않는다 */
   virtualized: boolean;
   matches(url: URL): boolean;
   getConversationId(url: URL): string | null;

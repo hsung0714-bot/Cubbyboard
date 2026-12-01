@@ -43,7 +43,7 @@ tests/core/             vitest
 
 ## 사이트 셀렉터 (2026-12-01 확인)
 
-| | 질문 | 블록 ID | 가상화 |
-|---|---|---|---|
-| Claude | `[data-testid="user-message"]` | 조상의 `data-turn-key` | 있음 |
-| ChatGPT | `[data-chatgpt-search-unit-key$=":user"]` (대체: `[data-conversation-role="user"]`) | `data-chatgpt-search-message-ids` | 없음 |
+| | 질문 | 블록 ID | 가상화 | 스크롤 컨테이너 | 연속 구간(turn) 요소 |
+|---|---|---|---|---|---|
+| Claude | `[data-testid="user-message"]` | 조상의 `data-turn-key` | 있음 | 질문의 스크롤 조상 | `[data-turn-key]` |
+| ChatGPT | `[data-chatgpt-search-unit-key$=":user"]` (대체: `[data-conversation-role="user"]`) | `data-chatgpt-search-message-ids` | 긴 대화에서 있음 (짧은 대화는 전부 렌더링) | `div.thread-scroll-container` (없으면 스크롤 조상) | `[data-chatgpt-search-unit-key]` (질문·답변) |
