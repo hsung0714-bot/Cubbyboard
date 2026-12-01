@@ -8,6 +8,27 @@ export function findScrollParent(el: Element): HTMLElement {
   return (document.scrollingElement as HTMLElement) ?? document.documentElement;
 }
 
+/**
+ * 레이아웃에 실제로 잡혀 있는 요소인지.
+ * ChatGPT처럼 전에 연 대화 화면을 숨긴 채 DOM에 남겨두는 사이트가 있어서,
+ * 숨겨진 화면(display:none 조상 등)의 질문·스크롤 컨테이너를 걸러낼 때 쓴다.
+ */
+export function isShown(el: Element): boolean {
+  if (el.getClientRects().length === 0) return false;
+  return el.checkVisibility?.() ?? true;
+}
+
+/** 셀렉터에 맞는 요소 중 화면에 보이는 첫 번째 */
+export function firstShown<T extends Element = HTMLElement>(selector: string, root: ParentNode = document): T | null {
+  for (const el of root.querySelectorAll<T>(selector)) if (isShown(el)) return el;
+  return null;
+}
+
+/** 셀렉터에 맞는 요소 중 화면에 보이는 것만 */
+export function allShown<T extends Element = HTMLElement>(selector: string, root: ParentNode = document): T[] {
+  return [...root.querySelectorAll<T>(selector)].filter(isShown);
+}
+
 export function isDocumentScroller(el: HTMLElement): boolean {
   return el === document.scrollingElement || el === document.documentElement || el === document.body;
 }

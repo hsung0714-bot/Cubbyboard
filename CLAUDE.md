@@ -37,6 +37,7 @@ npm run build    # .output/chrome-mv3 에 빌드
 
 - Claude·ChatGPT·Gemini 모두 가상화된다고 보고 같은 코드 경로로 처리한다(ChatGPT도 긴 대화에서 가상화됨, 스크롤 컨테이너 `.thread-scroll-container` / Gemini는 `infinite-scroller.chat-history`, 위로 가면 예전 턴을 더 불러옴). `virtualized` 플래그로 로직을 가르지 않는다.
 - 새 사이트를 추가할 때: `adapters/<site>.ts` + `index.ts` 등록 + `entrypoints/content/index.tsx`의 matches. 문자열만 다루는 파싱(대화 ID, 질문 텍스트)은 `<site>-parse.ts` 순수 함수로 빼서 `tests/adapters/`에서 테스트한다. 권한은 추가하지 않는다.
+- 질문·턴·스크롤 컨테이너는 **화면에 보이는 것만** 찾는다(`dom.ts`의 `allShown`/`firstShown`). ChatGPT는 전에 연 대화 화면을 숨긴 채 DOM에 남겨두므로 `document.querySelector`로 첫 요소를 집으면 숨겨진 다른 대화를 잡는다.
 - 위쪽 턴이 나중에 끼워지면 저장 위치(approxPos)가 낡는다. 전체 불러오기는 맨 위 로딩이 끝나면 `forgetPositions`로 위치를 '아래 어딘가'로 돌린 뒤 위→아래로 다시 채운다.
 - 연속 구간(run)은 어댑터가 질문·답변 단위 요소 사이의 DOM 빈틈으로 판단한다(`adapters/dom.ts`의 `turnRuns`).
 - 대화 전환 중에는 다른 대화의 질문이 섞이지 않게 `core/switch.ts`의 `decideSync`로 병합 여부를 정한다.
