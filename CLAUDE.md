@@ -6,7 +6,7 @@ WXT + React 19 + TypeScript + zustand + dnd-kit. 데이터는 `chrome.storage.lo
 ## 꼭 지켜야 할 설계 원칙
 
 1. 모든 블록은 사용자가 마음대로 분류하고 순서를 바꿀 수 있다(미분류 포함). 확장이 자동 정렬로 사용자 배치를 덮어쓰면 안 된다. 정렬은 사용자가 "대화 순서로 정렬"을 눌렀을 때만 한다. 핀·검색·스크롤 스파이처럼 블록을 강조하거나 따로 보여주는 기능도 그룹 안 순서는 바꾸지 않는다.
-2. 미분류 그룹(id: `'unsorted'`)은 항상 `groups[0]`이고 삭제할 수 없다. 열 순서를 바꿀 때도 맨 앞에 고정한다.
+2. 미분류 그룹(id: `'unsorted'`)은 삭제·이름 변경할 수 없다. 열 순서는 다른 그룹처럼 자유롭게 옮길 수 있으므로, 미분류는 항상 인덱스(`groups[0]`)가 아니라 `UNSORTED_ID`로 찾는다.
 3. 새로 발견된 질문은 미분류로 들어간다. 이 삽입 로직은 `src/core/merge.ts`에 있으며 함부로 바꾸지 않는다.
 4. `src/core/`는 순수하게 유지한다. DOM, 크롬 API, React를 import하지 않는다.
 5. 보드 UI는 Shadow DOM 안에서 렌더링되고 WXT가 `all: initial`로 초기화한다. CSS는 rem 대신 px만 쓴다. 포털·오버레이는 `document.body`가 아니라 Shadow root 안에 렌더링한다.
@@ -18,6 +18,9 @@ WXT + React 19 + TypeScript + zustand + dnd-kit. 데이터는 `chrome.storage.lo
 - `src/runtime/`: DOM·크롬 API와 core를 잇는 층(`controller`, `jumper`, `scanner`, `spy`, `storage`, `state`).
 - `src/ui/`: React(떠 있는 창, 보드, 드래그). UI는 배치를 `controller.updateLayout(fn)`으로만 바꾼다.
   창 상태(`WindowState`)는 전역 저장: `mode`는 floating/docked, 접기는 별도 `collapsed`(도킹 중에도 접을 수 있음).
+  창을 닫으면 런처(미니 보드: 마크 + 그룹별 막대 + 총 개수)가 남는다. 브랜드 마크는 `ui/brand/CubbyMark.tsx`(원본 `design/mark.svg`).
+  브랜드 주황은 마크·개수 배지에만 쓰고, 버튼·강조 등 조작 색은 `--bn-accent`(파랑)를 쓴다.
+  열 순서는 열 제목 드래그 또는 열 ⋯ 메뉴의 좌우 옮기기로 바꾼다. 그룹 색(`Group.color`)은 열 띠·배경, 접힘 칩, 런처 막대에 쓰인다.
 - `entrypoints/`: WXT 진입점. `content/style.css`가 보드 스타일.
 
 ## 개발 명령어
