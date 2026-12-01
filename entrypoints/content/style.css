@@ -11,6 +11,8 @@
   --bn-text-3: #9a9893;
   --bn-accent: #378add;
   --bn-danger: #d9534f;
+  --bn-scroll: rgba(0, 0, 0, 0.14);
+  --bn-scroll-hover: rgba(0, 0, 0, 0.32);
   --bn-shadow: 0 8px 28px rgba(0, 0, 0, 0.14), 0 2px 6px rgba(0, 0, 0, 0.08);
 
   font-family: -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Pretendard', 'Noto Sans KR', 'Segoe UI',
@@ -31,6 +33,8 @@
   --bn-text-3: #7d7b74;
   --bn-accent: #6aa8ea;
   --bn-danger: #f07a76;
+  --bn-scroll: rgba(255, 255, 255, 0.14);
+  --bn-scroll-hover: rgba(255, 255, 255, 0.34);
   --bn-shadow: 0 8px 28px rgba(0, 0, 0, 0.5), 0 2px 6px rgba(0, 0, 0, 0.3);
 }
 
@@ -880,3 +884,33 @@
   cursor: default;
 }
 
+/* ---------- 스크롤바 ----------
+   이 파일은 Shadow DOM 안에만 들어가므로 사이트 스크롤바에는 닿지 않는다.
+   크롬 121+는 scrollbar-width/color가 있으면 ::-webkit-scrollbar를 무시해서(폭 6px 지정 불가),
+   표준 속성은 ::-webkit-scrollbar를 모르는 브라우저에만 준다. */
+
+.bn-root *::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.bn-root *::-webkit-scrollbar-track,
+.bn-root *::-webkit-scrollbar-corner {
+  background: transparent;
+}
+.bn-root *::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: var(--bn-scroll);
+}
+.bn-root *:hover::-webkit-scrollbar-thumb {
+  background: var(--bn-scroll-hover);
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  .bn-root * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--bn-scroll) transparent;
+  }
+  .bn-root *:hover {
+    scrollbar-color: var(--bn-scroll-hover) transparent;
+  }
+}
