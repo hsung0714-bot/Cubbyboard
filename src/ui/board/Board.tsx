@@ -30,7 +30,7 @@ import {
   togglePin,
 } from '../../core/layout-ops';
 import { pinnedIds } from '../../core/query';
-import { findGroup, placeGroup, type GroupTarget } from '../../core/lanes';
+import { groupMoves, placeGroup, type GroupTarget } from '../../core/lanes';
 import { dropAt, type DropLine, type LaneBox } from './lane-drop';
 import { BlockCard } from './BlockCard';
 import { cardProps, Column, ColumnBody, ColumnHead, colId, columnColor, type BlockView } from './Column';
@@ -272,14 +272,13 @@ export function Board({ controller, matches, focusGroup, onFocusGroupDone }: Pro
                     }}
                     onSort={() => update((l) => sortGroupByConversation(l, group.id))}
                     onDelete={() => update((l) => deleteGroup(l, group.id))}
-                    onMove={(by) =>
-                      update((l) =>
-                        placeGroup(l, group.id, { newLane: findGroup(l.lanes, group.id)!.lane + (by > 0 ? 2 : -1) }),
-                      )
-                    }
+                    moves={Object.fromEntries(
+                      Object.entries(groupMoves(shown.lanes, group.id)).map(([move, target]) => [
+                        move,
+                        () => update((l) => placeGroup(l, group.id, target)),
+                      ]),
+                    )}
                     onColor={(color) => update((l) => setGroupColor(l, group.id, color))}
-                    first={li === 0}
-                    last={li === shown.lanes.length - 1}
                   />
                 );
               })}
