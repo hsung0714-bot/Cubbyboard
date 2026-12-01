@@ -113,15 +113,71 @@
   flex-direction: column;
 }
 
+/* 크기 조절 손잡이: 보이지 않는 6px 띠(모서리는 12px 정사각형). 블록·헤더보다 위에 둔다 */
 .bn-resize {
   position: absolute;
-  right: 0;
-  bottom: 0;
-  width: 16px;
-  height: 16px;
-  cursor: nwse-resize;
+  z-index: 5;
   touch-action: none;
-  background: linear-gradient(135deg, transparent 50%, var(--bn-border-strong) 50%, var(--bn-border-strong) 58%, transparent 58%, transparent 70%, var(--bn-border-strong) 70%, var(--bn-border-strong) 78%, transparent 78%);
+}
+.bn-resize-n,
+.bn-resize-s {
+  left: 12px;
+  right: 12px;
+  height: 6px;
+  cursor: ns-resize;
+}
+.bn-resize-n {
+  top: 0;
+}
+.bn-resize-s {
+  bottom: 0;
+}
+.bn-resize-e,
+.bn-resize-w {
+  top: 12px;
+  bottom: 12px;
+  width: 6px;
+  cursor: ew-resize;
+}
+.bn-resize-e {
+  right: 0;
+}
+.bn-resize-w {
+  left: 0;
+}
+.bn-resize-ne,
+.bn-resize-nw,
+.bn-resize-se,
+.bn-resize-sw {
+  width: 12px;
+  height: 12px;
+}
+.bn-resize-nw {
+  top: 0;
+  left: 0;
+  cursor: nwse-resize;
+}
+.bn-resize-se {
+  bottom: 0;
+  right: 0;
+  cursor: nwse-resize;
+}
+.bn-resize-ne {
+  top: 0;
+  right: 0;
+  cursor: nesw-resize;
+}
+.bn-resize-sw {
+  bottom: 0;
+  left: 0;
+  cursor: nesw-resize;
+}
+.bn-window.is-docked .bn-resize-s {
+  left: 0;
+  right: 0;
+}
+.bn-window.is-docked .bn-resize-s:hover {
+  background: var(--bn-border-strong);
 }
 
 /* ---------- 보드 ---------- */
@@ -629,18 +685,7 @@
 .bn-window.is-dock-hint {
   box-shadow: 0 0 0 2px var(--bn-accent), var(--bn-shadow);
 }
-.bn-resize-bottom {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 6px;
-  cursor: ns-resize;
-  touch-action: none;
-}
-.bn-resize-bottom:hover {
-  background: var(--bn-border-strong);
-}
+
 
 /* 접힌 창에서도 헤더 메뉴가 잘리지 않게 */
 .bn-window.is-collapsed {

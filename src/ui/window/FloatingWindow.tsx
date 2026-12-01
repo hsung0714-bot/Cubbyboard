@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import type { WindowMode, WindowState } from '../../core/model';
+import { EDGES, resizeRect, type Edge } from './resize';
 
 const MIN_W = 220;
 const MIN_H = 140;
@@ -56,7 +57,7 @@ export function FloatingWindow({ state, count, onChange, onClose, actions, child
     return () => window.removeEventListener('resize', onResize);
   }, []);
 
-  function startPointer(e: ReactPointerEvent, kind: 'move' | 'resize') {
+  function startPointer(e: ReactPointerEvent, kind: 'move' | Edge) {
     if (e.button !== 0) return;
     if (kind === 'move' && (e.target as HTMLElement).closest('button, input, .bn-menu')) return;
     e.preventDefault();
@@ -71,9 +72,18 @@ export function FloatingWindow({ state, count, onChange, onClose, actions, child
       const dx = ev.clientX - start.px;
       const dy = ev.clientY - start.py;
       moved = true;
-      if (kind === 'resize') {
+      if (kind !== 'move') {
         if (docked) setDockHeight(clampDock(startDockHeight + dy));
-        else setRect(clamp({ ...start, width: start.width + dx, height: start.height + dy }));
+        else
+          setRect(
+            resizeRect(start, kind, dx, dy, {
+              vw: window.innerWidth,
+              vh: window.innerHeight,
+              minW: MIN_W,
+              minH: MIN_H,
+              edge: EDGE,
+            }),
+          );
         return;
       }
       if (docked) {
@@ -153,13 +163,16 @@ export function FloatingWindow({ state, count, onChange, onClose, actions, child
         </button>
       </div>
       <div className="bn-content">{children}</div>
-      {!collapsed && (
-        <div
-          className={docked ? 'bn-resize-bottom' : 'bn-resize'}
-          onPointerDown={(e) => startPointer(e, 'resize')}
-          aria-hidden="true"
-        />
-      )}
+      {/* 보이지 않는 크기 조절 손잡이: 떠 있는 창은 8방향, 도킹 띠는 아래 변만 */}
+      {!collapsed &&
+        (docked ? (['s'] as Edge[]) : EDGES).map((edge) => (
+          <div
+            key={edge}
+            className={`bn-resize bn-resize-${edge}`}
+            onPointerDown={(e) => startPointer(e, edge)}
+            aria-hidden="true"
+          />
+        ))}
     </div>
   );
 }
