@@ -56,7 +56,7 @@ Cubby는 내가 한 질문을 블록으로 모아서, 대화 옆에 작은 보�
 • Gemini (gemini.google.com)
 
 ■ 내 데이터는 내 브라우저에만
-질문 미리보기와 보드 배치는 브라우저 안(chrome.storage.local)에만 저장되고, 어디로도 전송되지 않아요. 서버도, 분석 도구도, 광고도 없어요.
+질문 미리보기와 보드 배치는 브라우저 안(chrome.storage.local)에만 저장되고, 어디로도 전송되지 않아요. 서버도, 분석 도구도, 광고도 없어요. (직접 작성해 제출한 버그 제보만 개발자에게 전송돼요.)
 개인정보처리방침: https://hsung0714-bot.github.io/Cubbyboard/privacy.html
 
 ■ 오픈소스
@@ -92,7 +92,7 @@ Sort the blocks however you like. Make groups such as "Design", "Bugs" or "Read 
 Note: the board's interface is currently in Korean. English is on the way.
 
 ■ Your data stays in your browser
-Question previews and board layouts are stored only in your browser (chrome.storage.local) and never sent anywhere. No server, no analytics, no ads.
+Question previews and board layouts are stored only in your browser (chrome.storage.local) and never sent anywhere. No server, no analytics, no ads. (Only a bug report you write and submit yourself is sent to the developer.)
 Privacy policy: https://hsung0714-bot.github.io/Cubbyboard/privacy.html
 
 ■ Open source
@@ -148,7 +148,8 @@ https://github.com/hsung0714-bot/Cubbyboard
 | 개인 커뮤니케이션 (Personal communications) | ✅ 체크 권장 | 질문은 사용자가 AI에게 보낸 채팅 메시지라서, 정의에 "채팅 메시지"가 포함돼 있으면 해당. 덜 신고하는 것보다 더 신고하는 쪽이 안전 |
 | 웹 기록 (Web history) | 검토 | 방문한 대화의 ID와 마지막 수정 시각을 저장. 일반적인 방문 기록(URL 목록·페이지 제목)은 저장하지 않으므로 정의를 보고 판단 |
 | 사용자 활동 (User activity) | ❌ | 클릭·키 입력·스크롤을 기록하지 않음(질문의 위치만 저장) |
-| 개인 식별 정보, 건강, 금융·결제, 인증 정보, 위치 | ❌ | 읽지 않음 |
+| 개인 식별 정보 중 이메일 주소 | 검토 | 버그 제보 양식에서 사용자가 **선택으로** 답장 받을 이메일을 적으면 제보와 함께 Web3Forms를 거쳐 개발자에게 전송. 정의를 보고 판단(체크하는 쪽이 안전) |
+| 건강, 금융·결제, 인증 정보, 위치 | ❌ | 읽지 않음 |
 
 인증(Certifications) — 세 가지 모두 체크:
 

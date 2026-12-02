@@ -27,7 +27,8 @@ title: Cubby 출시 체크리스트
 - [x] 🗂 `store/listing.md` 스토어 문구(한/영, 개인정보 탭, 베타 문단)
 - [x] 🗂 `docs/store-assets.md` 스크린샷·홍보 이미지 계획
 - [x] 🗂 `docs/beta-install.md` 친구용 설치 안내문
-- [x] 🗂 `.github/ISSUE_TEMPLATE` 버그 제보·기능 제안. 보드의 "제보하기" 버튼은 버그 템플릿으로 연결
+- [x] 🗂 `.github/ISSUE_TEMPLATE` 버그 제보·기능 제안. 보드의 "제보하기"는 보드 안 양식 → Web3Forms → 개발자 이메일
+- [ ] 🙋 [Web3Forms](https://web3forms.com)에서 받을 이메일로 접근 키 발급 → 프로젝트 루트 `.env`에 `WXT_REPORT_KEY=<키>`로 넣기(저장소에 올리지 않음) (비어 있으면 제출이 실패로 표시됨), 실제로 한 번 제출해서 메일 도착 확인
 
 아직 남은 것:
 

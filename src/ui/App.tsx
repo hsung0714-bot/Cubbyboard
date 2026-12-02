@@ -6,7 +6,7 @@ import { searchBlocks } from '../core/query';
 import type { ConversationLayout } from '../core/model';
 import { FloatingWindow } from './window/FloatingWindow';
 import { Board } from './board/Board';
-import { REPORT_URL } from './constants';
+import { ReportForm } from './ReportForm';
 import { useOutsideClose } from './useOutsideClose';
 
 export function App({ controller }: { controller: Controller }) {
@@ -23,6 +23,8 @@ export function App({ controller }: { controller: Controller }) {
   const matches = useMemo(() => (layout && query ? searchBlocks(layout, query) : []), [layout, query]);
   const matchSet = useMemo(() => (query?.trim() ? new Set(matches) : null), [matches, query]);
   const [focusGroup, setFocusGroup] = useState<{ id: string; nonce: number } | null>(null);
+  const [reporting, setReporting] = useState(false);
+  const site = useStore(appStore, (s) => s.site);
 
   if (status === 'unsupported') return null;
   const count = layout ? Object.keys(layout.blocks).length : 0;
@@ -113,7 +115,7 @@ export function App({ controller }: { controller: Controller }) {
                     </button>
                   </>
                 )}
-                <HeaderMenu controller={controller} />
+                <HeaderMenu controller={controller} onReport={() => setReporting(true)} />
               </>
             )
           }
@@ -128,8 +130,11 @@ export function App({ controller }: { controller: Controller }) {
                 }}
               />
             )
+          ) : reporting ? (
+            <ReportForm site={site ?? location.hostname} onClose={() => setReporting(false)} />
           ) : (
             <Body
+              onReport={() => setReporting(true)}
               status={status}
               controller={controller}
               matches={matchSet}
@@ -148,7 +153,7 @@ export function App({ controller }: { controller: Controller }) {
   );
 }
 
-function HeaderMenu({ controller }: { controller: Controller }) {
+function HeaderMenu({ controller, onReport }: { controller: Controller; onReport: () => void }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useOutsideClose(ref, open, () => setOpen(false));
@@ -165,6 +170,15 @@ function HeaderMenu({ controller }: { controller: Controller }) {
       </button>
       {open && (
         <div className="bn-menu" role="menu">
+          <button
+            role="menuitem"
+            onClick={() => {
+              setOpen(false);
+              onReport();
+            }}
+          >
+            버그 제보
+          </button>
           <button
             role="menuitem"
             className="is-danger"
@@ -197,14 +211,14 @@ function GroupChips({ layout, onPick }: { layout: ConversationLayout; onPick: (g
   );
 }
 
-type BodyProps = { status: string; controller: Controller } & Omit<Parameters<typeof Board>[0], 'controller'>;
+type BodyProps = { status: string; controller: Controller; onReport: () => void } & Omit<Parameters<typeof Board>[0], 'controller'>;
 
 const NEW_CHAT_TEXT = '질문을 보내면 블록이 생겨요. 블록이 나타나지 않으면 새로고침해 주세요.';
 /** 대화 주소는 생겼는데 이만큼 지나도 블록이 없으면 새로고침 안내 */
 const WAITING_HINT_MS = 4000;
 const reload = () => location.reload();
 
-function Body({ status, controller, ...boardProps }: BodyProps) {
+function Body({ status, controller, onReport, ...boardProps }: BodyProps) {
   const [waitedLong, setWaitedLong] = useState(false);
   useEffect(() => {
     setWaitedLong(false);
@@ -228,7 +242,7 @@ function Body({ status, controller, ...boardProps }: BodyProps) {
           title="질문을 찾지 못했어요"
           text="새로고침해도 그대로면 사이트 구조가 바뀐 것 같아요. 알려주시면 빠르게 고칠게요."
           button={{ label: '새로고침', onClick: reload }}
-          action={REPORT_URL ? { label: '제보하기', href: REPORT_URL } : undefined}
+          action={{ label: '제보하기', onClick: onReport }}
         />
       );
     default:
@@ -244,7 +258,7 @@ function Empty({
 }: {
   title: string;
   text: string;
-  action?: { label: string; href: string };
+  action?: { label: string; onClick: () => void };
   button?: { label: string; onClick: () => void };
 }) {
   return (
@@ -259,9 +273,9 @@ function Empty({
             </button>
           )}
           {action && (
-            <a className="bn-empty-action" href={action.href} target="_blank" rel="noreferrer">
+            <button className="bn-empty-action" onClick={action.onClick}>
               {action.label}
-            </a>
+            </button>
           )}
         </div>
       )}
