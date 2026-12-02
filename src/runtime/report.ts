@@ -2,9 +2,10 @@ import { browser } from 'wxt/browser';
 
 /**
  * Web3Forms 접근 키. 이 키에 연결된 이메일로 제보가 간다(이메일 주소는 코드에 넣지 않는다).
- * 공개돼도 되는 키라 코드에 둔다. 비어 있으면 제출이 실패로 표시된다.
+ * 저장소에 두지 않고 빌드할 때 `.env`의 WXT_REPORT_KEY로 넣는다(빌드 결과물에는 들어감).
+ * 비어 있으면 제출이 실패로 표시된다.
  */
-export const REPORT_ACCESS_KEY = 'bc043bb3-28f4-4b3e-ac9b-f4fe218ed9dd';
+export const REPORT_ACCESS_KEY: string = import.meta.env.WXT_REPORT_KEY ?? '';
 const ENDPOINT = 'https://api.web3forms.com/submit';
 
 export interface Report {
