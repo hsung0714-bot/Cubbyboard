@@ -6,7 +6,7 @@ WXT + React 19 + TypeScript + zustand + dnd-kit. 데이터는 `chrome.storage.lo
 ## 꼭 지켜야 할 설계 원칙
 
 1. 모든 블록은 사용자가 마음대로 분류하고 순서를 바꿀 수 있다(미분류 포함). 확장이 자동 정렬로 사용자 배치를 덮어쓰면 안 된다. 정렬은 사용자가 "대화 순서로 정렬"을 눌렀을 때만 한다. 핀·검색·스크롤 스파이처럼 블록을 강조하거나 따로 보여주는 기능도 그룹 안 순서는 바꾸지 않는다.
-2. 미분류 그룹(id: `'unsorted'`)은 삭제·이름 변경할 수 없다. 열 순서는 다른 그룹처럼 자유롭게 옮길 수 있으므로, 미분류는 항상 인덱스(`groups[0]`)가 아니라 `UNSORTED_ID`로 찾는다.
+2. 미분류 그룹(id: `'unsorted'`)은 삭제·이름 변경할 수 없다. 배치(레인)는 다른 그룹처럼 자유롭게 옮길 수 있으므로, 미분류는 항상 인덱스(`groups[0]`)가 아니라 `UNSORTED_ID`로 찾는다.
 3. 새로 발견된 질문은 미분류로 들어간다. 이 삽입 로직은 `src/core/merge.ts`에 있으며 함부로 바꾸지 않는다.
 4. `src/core/`는 순수하게 유지한다. DOM, 크롬 API, React를 import하지 않는다.
 5. 보드 UI는 Shadow DOM 안에서 렌더링되고 WXT가 `all: initial`로 초기화한다. CSS는 rem 대신 px만 쓴다. 포털·오버레이는 `document.body`가 아니라 Shadow root 안에 렌더링한다.
@@ -22,7 +22,7 @@ WXT + React 19 + TypeScript + zustand + dnd-kit. 데이터는 `chrome.storage.lo
   테마(`Settings.theme`: auto/light/dark)는 `settings` 키에 전역 저장, `.bn-root`의 `data-theme`으로 적용. 색은 `style.css`의 CSS 변수만 쓴다.
   창을 닫으면 런처(미니 보드: 마크 + 그룹별 막대 + 총 개수)가 남는다. 브랜드 마크는 `ui/brand/CubbyMark.tsx`(원본 `design/mark.svg`).
   브랜드 주황은 마크·개수 배지에만 쓰고, 버튼·강조 등 조작 색은 `--bn-accent`(파랑)를 쓴다.
-  열 순서는 열 제목 드래그 또는 열 ⋯ 메뉴의 좌우 옮기기로 바꾼다. 그룹 색(`Group.color`)은 열 띠·배경, 접힘 칩, 런처 막대에 쓰인다.
+  그룹 배치의 원본은 `layout.lanes`(레인 왼→오, 레인 안 그룹 위→아래)이고 `groups` 순서는 항상 그 펼친 순서(`core/lanes.ts`의 `normalizeLanes`). 그룹 제목 드래그(위아래 쌓기·새 레인, 자리 계산은 `ui/board/lane-drop.ts`) 또는 그룹 ⋯ 메뉴로 옮긴다. 그룹 색(`Group.color`)은 열 띠·배경, 접힘 칩, 런처 막대에 쓰인다.
 - `entrypoints/`: WXT 진입점. `content/style.css`가 보드 스타일.
 
 ## 개발 명령어

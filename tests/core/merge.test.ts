@@ -3,7 +3,8 @@ import { createLayout, UNSORTED_ID, type ConversationLayout, type RenderedQuesti
 import { inferMissing, mergeRuns, mergeSnapshot, splitRuns } from '../../src/core/merge';
 import { displayNumbers, orderBetween } from '../../src/core/order';
 import { planJump } from '../../src/core/jump';
-import { createGroup, forgetPositions, moveBlock, moveGroup } from '../../src/core/layout-ops';
+import { createGroup, forgetPositions, moveBlock } from '../../src/core/layout-ops';
+import { placeGroup } from '../../src/core/lanes';
 
 const q = (id: string, pos: number, text = `질문 ${id}`, run?: number): RenderedQuestion => ({ id, pos, text, run });
 const r = (run: number, x: RenderedQuestion): RenderedQuestion => ({ ...x, run });
@@ -68,7 +69,7 @@ describe('mergeSnapshot', () => {
     let l = mergeSnapshot(empty(), [q('a', 100)], 1).layout;
     l = createGroup(l, '기술', 'g1', 2);
     l = moveBlock(l, 'a', 'g1', 0, 3);
-    l = moveGroup(l, UNSORTED_ID, 1, 4);
+    l = placeGroup(l, UNSORTED_ID, { newLane: 2 }, 4);
     expect(l.groups.map((g) => g.id)).toEqual(['g1', UNSORTED_ID]);
     l = mergeSnapshot(l, [q('a', 100), q('b', 200)], 5).layout;
     expect(unsorted(l)).toEqual(['b']);

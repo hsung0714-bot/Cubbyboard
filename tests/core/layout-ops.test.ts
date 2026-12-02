@@ -4,7 +4,6 @@ import {
   createGroup,
   deleteGroup,
   moveBlock,
-  moveGroup,
   renameGroup,
   sortGroupByConversation,
   renameBlock,
@@ -25,6 +24,7 @@ const sample = (): ConversationLayout => ({
     { id: 'g1', name: '그룹1', blockIds: ['c', 'd'] },
     { id: 'g2', name: '그룹2', blockIds: [] },
   ],
+  lanes: [[UNSORTED_ID], ['g1'], ['g2']],
   blocks: { a: block('a', 1), b: block('b', 2), c: block('c', 3), d: block('d', 4) },
   updatedAt: 0,
 });
@@ -96,28 +96,6 @@ describe('moveBlock', () => {
     expect(moveBlock(s, 'b', UNSORTED_ID, 99, 5)).toBe(s);
     expect(moveBlock(s, 'zzz', 'g1', 0, 5)).toBe(s);
     expect(moveBlock(s, 'a', 'nope', 0, 5)).toBe(s);
-  });
-});
-
-describe('moveGroup', () => {
-  it('열 순서를 바꾼다', () => {
-    const l = moveGroup(sample(), 'g2', 1, 5);
-    expect(order(l)).toEqual([UNSORTED_ID, 'g2', 'g1']);
-    expect(l.updatedAt).toBe(5);
-  });
-  it('다른 그룹을 0번(미분류 앞)으로 옮길 수 있다', () => {
-    expect(order(moveGroup(sample(), 'g2', 0, 5))).toEqual(['g2', UNSORTED_ID, 'g1']);
-    expect(order(moveGroup(sample(), 'g1', -3, 5))).toEqual(['g1', UNSORTED_ID, 'g2']);
-    expect(order(moveGroup(sample(), 'g1', 99, 5))).toEqual([UNSORTED_ID, 'g2', 'g1']);
-  });
-  it('미분류도 옮길 수 있다', () => {
-    expect(order(moveGroup(sample(), UNSORTED_ID, 2, 5))).toEqual(['g1', 'g2', UNSORTED_ID]);
-  });
-  it('없는 id·같은 자리는 그대로', () => {
-    const s = sample();
-    expect(moveGroup(s, UNSORTED_ID, 0, 5)).toBe(s);
-    expect(moveGroup(s, 'nope', 1, 5)).toBe(s);
-    expect(moveGroup(s, 'g1', 1, 5)).toBe(s);
   });
 });
 

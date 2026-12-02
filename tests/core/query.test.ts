@@ -18,6 +18,7 @@ const sample = (): ConversationLayout => ({
     { id: UNSORTED_ID, name: '미분류', blockIds: ['c', 'ghost'] },
     { id: 'g1', name: '그룹1', blockIds: ['b', 'a'] },
   ],
+  lanes: [[UNSORTED_ID], ['g1']],
   blocks: {
     a: block('a', 1, { preview: 'React Hooks 질문', pinned: true }),
     b: block('b', 2, { customTitle: '배포 메모' }),
