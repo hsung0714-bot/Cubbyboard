@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+  <!-- Cubby 마크: 보드(#26262A) + 세로 3열 칸(2·1·3), 3열 맨 위만 주황. src/ui/brand/CubbyMark.tsx와 같은 모양 -->
+  <rect x="0.5" y="0.5" width="31" height="31" rx="8" fill="#26262A" stroke="rgba(255,255,255,0.12)"/>
+  <rect x="5" y="5" width="6" height="6" rx="1.5" fill="#E9E7E1"/>
+  <rect x="5" y="13" width="6" height="6" rx="1.5" fill="#E9E7E1"/>
+  <rect x="13" y="5" width="6" height="6" rx="1.5" fill="#E9E7E1"/>
+  <rect x="21" y="5" width="6" height="6" rx="1.5" fill="#F08C2E"/>
+  <rect x="21" y="13" width="6" height="6" rx="1.5" fill="#E9E7E1"/>
+  <rect x="21" y="21" width="6" height="6" rx="1.5" fill="#E9E7E1"/>
+</svg>

@@ -1,14 +1,16 @@
 import { browser } from 'wxt/browser';
 import {
-  DEFAULT_WINDOW,
   createLayout,
   layoutKey,
   type ConversationLayout,
   type SiteId,
   type WindowState,
 } from '../core/model';
+import { migrateWindow } from '../core/window';
+import { parseSettings, type Settings } from '../core/settings';
 
 const WINDOW_KEY = 'window';
+const SETTINGS_KEY = 'settings';
 const SAVE_DELAY = 500;
 
 export async function loadLayout(site: SiteId, conversationId: string): Promise<ConversationLayout> {
@@ -46,12 +48,32 @@ export function saveLayout(layout: ConversationLayout) {
 
 export async function loadWindow(): Promise<WindowState> {
   const got = await browser.storage.local.get(WINDOW_KEY);
-  const saved = { ...DEFAULT_WINDOW, ...(got[WINDOW_KEY] as Partial<WindowState> | undefined) };
-  return saved.mode === 'docked' ? saved : { ...saved, mode: 'floating' };
+  const { state, migrated } = migrateWindow(got[WINDOW_KEY], window.innerWidth, window.innerHeight);
+  // 예전 px 형식은 한 번만 비율로 바꿔 저장
+  if (migrated) void browser.storage.local.set({ [WINDOW_KEY]: state });
+  return state.mode === 'docked' ? state : { ...state, mode: 'floating' };
 }
 
 export function saveWindow(state: WindowState) {
   saveDebounced(WINDOW_KEY, state);
+}
+
+export async function loadSettings(): Promise<Settings> {
+  const got = await browser.storage.local.get(SETTINGS_KEY);
+  return parseSettings(got[SETTINGS_KEY]);
+}
+
+export function saveSettings(settings: Settings) {
+  saveDebounced(SETTINGS_KEY, settings);
+}
+
+/** 다른 탭에서 전역 설정을 바꿨을 때 */
+export function onSettingsChanged(cb: (settings: Settings) => void) {
+  const listener = (changes: Record<string, { newValue?: unknown }>, area: string) => {
+    if (area === 'local' && SETTINGS_KEY in changes) cb(parseSettings(changes[SETTINGS_KEY]!.newValue));
+  };
+  browser.storage.onChanged.addListener(listener);
+  return () => browser.storage.onChanged.removeListener(listener);
 }
 
 /** 다른 탭에서 같은 대화 배치를 바꿨을 때 */

@@ -6,7 +6,18 @@ import { createLayout, layoutKey, type ConversationLayout, type WindowState } fr
 import { decideSync } from '../core/switch';
 import { forgetPositions } from '../core/layout-ops';
 import { appStore, showToast } from './state';
-import { flushSaves, loadLayout, loadWindow, onLayoutChanged, saveLayout, saveWindow } from './storage';
+import type { Theme } from '../core/settings';
+import {
+  flushSaves,
+  loadLayout,
+  loadSettings,
+  loadWindow,
+  onLayoutChanged,
+  onSettingsChanged,
+  saveLayout,
+  saveSettings,
+  saveWindow,
+} from './storage';
 import { watchTheme } from './theme';
 import { jumpTo, scrollSettled } from './jumper';
 import { scanAll } from './scanner';
@@ -26,6 +37,7 @@ export interface Controller {
   start(): Promise<void>;
   jump(blockId: string): Promise<void>;
   setWindow(patch: Partial<WindowState>): void;
+  setTheme(theme: Theme): void;
   toggleWindow(): void;
   /** UI는 이것만 통해 배치를 바꾼다 (상태 반영 + 저장) */
   updateLayout(fn: (layout: ConversationLayout) => ConversationLayout): void;
@@ -167,7 +179,8 @@ export function createController(ctx: ContentScriptContext): Controller {
 
   const api: Controller = {
     async start() {
-      appStore.setState({ site: adapter?.site ?? null, window: await loadWindow() });
+      const [win, settings] = await Promise.all([loadWindow(), loadSettings()]);
+      appStore.setState({ site: adapter?.site ?? null, window: win, theme: settings.theme });
       if (!adapter) {
         appStore.setState({ status: 'unsupported' });
         return;
@@ -175,6 +188,7 @@ export function createController(ctx: ContentScriptContext): Controller {
 
       const stopTheme = watchTheme((dark) => appStore.setState({ dark }));
       ctx.onInvalidated(stopTheme);
+      ctx.onInvalidated(onSettingsChanged((s) => appStore.setState({ theme: s.theme })));
 
       // 새 질문, 스트리밍, 가상화로 인한 렌더링 변화 전부 여기로 들어온다
       observer = new MutationObserver(scheduleSync);
@@ -262,6 +276,11 @@ export function createController(ctx: ContentScriptContext): Controller {
       const next = { ...appStore.getState().window, ...patch };
       appStore.setState({ window: next });
       saveWindow(next);
+    },
+
+    setTheme(theme) {
+      appStore.setState({ theme });
+      saveSettings({ theme });
     },
 
     toggleWindow() {

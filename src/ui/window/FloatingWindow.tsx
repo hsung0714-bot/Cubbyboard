@@ -1,10 +1,9 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import type { WindowMode, WindowState } from '../../core/model';
 import { EDGES, resizeRect, type Edge } from './resize';
+import { EDGE, MIN_H, MIN_W, dockPx, fitRect, rectFor, toRatio, type Rect } from '../../core/window';
+import { CubbyMark } from '../brand/CubbyMark';
 
-const MIN_W = 220;
-const MIN_H = 140;
-const EDGE = 8; // 화면 밖으로 완전히 나가지 않게 남기는 여백
 const DOCK_ZONE = 16; // 창 위쪽이 화면 상단 이만큼 안으로 들어오면 도킹
 const UNDOCK_PX = 40; // 도킹 띠를 이만큼 끌어내리면 떠 있는 창으로
 
@@ -18,43 +17,41 @@ interface Props {
   children: ReactNode;
 }
 
-type Rect = Pick<WindowState, 'x' | 'y' | 'width' | 'height'>;
-
-/** 화면 안에 들어오도록 위치·크기를 보정 */
-function clamp(r: Rect): Rect {
-  const vw = window.innerWidth;
-  const vh = window.innerHeight;
-  const width = Math.min(Math.max(r.width, MIN_W), vw - EDGE * 2);
-  const height = Math.min(Math.max(r.height, MIN_H), vh - EDGE * 2);
-  const x = r.x < 0 ? vw - width - 24 : Math.min(Math.max(r.x, EDGE), vw - width - EDGE);
-  const y = Math.min(Math.max(r.y, EDGE), vh - height - EDGE);
-  return { x, y, width, height };
-}
-
-const clampDock = (h: number) => Math.min(Math.max(h, MIN_H), Math.round(window.innerHeight * 0.8));
+const viewport = () => ({ vw: window.innerWidth, vh: window.innerHeight });
+const fit = (r: Rect) => fitRect(r, window.innerWidth, window.innerHeight);
+const clampDock = (h: number) => dockPx(h / window.innerHeight, window.innerHeight);
 
 export function FloatingWindow({ state, count, onChange, onClose, actions, children }: Props) {
-  // 드래그 중엔 로컬 상태만 바꾸고, 손을 뗄 때 한 번 저장한다
-  const [rect, setRect] = useState<Rect>(() => clamp(state));
+  // 저장은 화면 대비 비율. 그릴 때와 브라우저 크기가 바뀔 때 지금 화면 px로 다시 계산한다
+  const [vp, setVp] = useState(viewport);
+  // 드래그 중엔 로컬 상태(px)만 바꾸고, 손을 뗄 때 그 시점 비율로 한 번 저장한다
+  const [rect, setRect] = useState<Rect>(() => rectFor(state.rect, vp.vw, vp.vh));
   const [mode, setMode] = useState<WindowMode>(state.mode);
-  const [dockHeight, setDockHeight] = useState(() => clampDock(state.dockHeight));
+  const [dockHeight, setDockHeight] = useState(() => dockPx(state.dockH, vp.vh));
   const [dockHint, setDockHint] = useState(false);
   const live = useRef({ rect, mode, dockHeight });
   live.current = { rect, mode, dockHeight };
 
   useEffect(() => {
-    setRect(clamp(state));
+    setRect(rectFor(state.rect, vp.vw, vp.vh));
     setMode(state.mode);
-    setDockHeight(clampDock(state.dockHeight));
-  }, [state.x, state.y, state.width, state.height, state.mode, state.dockHeight]);
+    setDockHeight(dockPx(state.dockH, vp.vh));
+  }, [state.rect, state.mode, state.dockH, vp]);
 
   useEffect(() => {
+    let frame = 0;
     const onResize = () => {
-      setRect((r) => clamp(r));
-      setDockHeight((h) => clampDock(h));
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        setVp(viewport());
+      });
     };
     window.addEventListener('resize', onResize);
-    return () => window.removeEventListener('resize', onResize);
+    return () => {
+      window.removeEventListener('resize', onResize);
+      cancelAnimationFrame(frame);
+    };
   }, []);
 
   function startPointer(e: ReactPointerEvent, kind: 'move' | Edge) {
@@ -92,10 +89,10 @@ export function FloatingWindow({ state, count, onChange, onClose, actions, child
         docked = false;
         setMode('floating');
         Object.assign(start, { x: ev.clientX - start.width / 2, y: ev.clientY - 16, px: ev.clientX, py: ev.clientY });
-        setRect(clamp(start));
+        setRect(fit(start));
         return;
       }
-      const next = clamp({ ...start, x: start.x + dx, y: start.y + dy });
+      const next = fit({ ...start, x: start.x + dx, y: start.y + dy });
       setRect(next);
       setDockHint(next.y <= DOCK_ZONE);
     };
@@ -107,7 +104,9 @@ export function FloatingWindow({ state, count, onChange, onClose, actions, child
       const { rect: r, dockHeight: h } = live.current;
       const nextMode: WindowMode = docked || (kind === 'move' && moved && r.y <= DOCK_ZONE) ? 'docked' : 'floating';
       setMode(nextMode);
-      onChange({ ...r, mode: nextMode, dockHeight: h });
+      if (!moved) return;
+      const { vw, vh } = viewport();
+      onChange({ rect: toRatio(r, vw, vh), mode: nextMode, dockH: h / vh });
     };
     target.addEventListener('pointermove', onMove);
     target.addEventListener('pointerup', onUp);
@@ -131,9 +130,7 @@ export function FloatingWindow({ state, count, onChange, onClose, actions, child
         onPointerDown={(e) => startPointer(e, 'move')}
         title={docked ? '아래로 끌어내리면 떠 있는 창으로' : '화면 맨 위로 끌어 올리면 위쪽에 붙어요'}
       >
-        <svg className="bn-grip" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
-          {[3, 7, 11].map((cx) => [4, 10].map((cy) => <circle key={`${cx}-${cy}`} cx={cx} cy={cy} r="1.2" />))}
-        </svg>
+        <CubbyMark size={18} />
         <span className="bn-title">Cubby</span>
         <span className="bn-count">{count}</span>
         <span className="bn-spacer" />

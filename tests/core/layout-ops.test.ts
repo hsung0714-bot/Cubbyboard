@@ -9,6 +9,7 @@ import {
   sortGroupByConversation,
   renameBlock,
   setBlockColor,
+  setGroupColor,
   togglePin,
 } from '../../src/core/layout-ops';
 
@@ -104,13 +105,17 @@ describe('moveGroup', () => {
     expect(order(l)).toEqual([UNSORTED_ID, 'g2', 'g1']);
     expect(l.updatedAt).toBe(5);
   });
-  it('미분류 앞으로는 못 간다(0 이하 → 1)', () => {
-    expect(order(moveGroup(sample(), 'g2', 0, 5))).toEqual([UNSORTED_ID, 'g2', 'g1']);
+  it('다른 그룹을 0번(미분류 앞)으로 옮길 수 있다', () => {
+    expect(order(moveGroup(sample(), 'g2', 0, 5))).toEqual(['g2', UNSORTED_ID, 'g1']);
+    expect(order(moveGroup(sample(), 'g1', -3, 5))).toEqual(['g1', UNSORTED_ID, 'g2']);
     expect(order(moveGroup(sample(), 'g1', 99, 5))).toEqual([UNSORTED_ID, 'g2', 'g1']);
   });
-  it('미분류 이동·없는 id·같은 자리는 그대로', () => {
+  it('미분류도 옮길 수 있다', () => {
+    expect(order(moveGroup(sample(), UNSORTED_ID, 2, 5))).toEqual(['g1', 'g2', UNSORTED_ID]);
+  });
+  it('없는 id·같은 자리는 그대로', () => {
     const s = sample();
-    expect(moveGroup(s, UNSORTED_ID, 2, 5)).toBe(s);
+    expect(moveGroup(s, UNSORTED_ID, 0, 5)).toBe(s);
     expect(moveGroup(s, 'nope', 1, 5)).toBe(s);
     expect(moveGroup(s, 'g1', 1, 5)).toBe(s);
   });
@@ -161,6 +166,26 @@ describe('setBlockColor', () => {
     const s = sample();
     expect(setBlockColor(s, 'a', undefined, 5)).toBe(s);
     expect(setBlockColor(s, 'nope', '#fff', 5)).toBe(s);
+  });
+});
+
+describe('setGroupColor', () => {
+  it('색을 설정하고 지우며 블록·순서는 그대로', () => {
+    const l = setGroupColor(sample(), 'g1', '#30A46C', 5);
+    expect(l.groups[1]).toEqual({ id: 'g1', name: '그룹1', color: '#30A46C', blockIds: ['c', 'd'] });
+    expect(order(l)).toEqual([UNSORTED_ID, 'g1', 'g2']);
+    expect(l.updatedAt).toBe(5);
+    expect('color' in setGroupColor(l, 'g1', undefined, 6).groups[1]!).toBe(false);
+  });
+  it('미분류도 색을 정할 수 있다', () => {
+    expect(setGroupColor(sample(), UNSORTED_ID, '#3E8EE0', 5).groups[0]!.color).toBe('#3E8EE0');
+  });
+  it('같은 색·없는 id는 그대로', () => {
+    const s = sample();
+    expect(setGroupColor(s, 'g1', undefined, 5)).toBe(s);
+    expect(setGroupColor(s, 'nope', '#fff', 5)).toBe(s);
+    const c = setGroupColor(s, 'g1', '#fff', 5);
+    expect(setGroupColor(c, 'g1', '#fff', 6)).toBe(c);
   });
 });
 

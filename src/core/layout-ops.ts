@@ -55,16 +55,25 @@ export function moveBlock(
   return withGroups(layout, groups, now);
 }
 
-/** 열 순서 변경. 미분류는 항상 0번에 고정 */
+/** 열 순서 변경. 미분류도 옮길 수 있다. toIndex가 범위 밖이면 양끝으로 맞춘다 */
 export function moveGroup(layout: ConversationLayout, groupId: string, toIndex: number, now = Date.now()): ConversationLayout {
   const from = layout.groups.findIndex((g) => g.id === groupId);
-  if (from < 0 || groupId === UNSORTED_ID) return layout;
-  const index = clamp(toIndex, 1, layout.groups.length - 1);
+  if (from < 0) return layout;
+  const index = clamp(toIndex, 0, layout.groups.length - 1);
   if (index === from) return layout;
   const groups = [...layout.groups];
   const [moved] = groups.splice(from, 1);
   groups.splice(index, 0, moved!);
   return withGroups(layout, groups, now);
+}
+
+/** color가 없으면 색을 지운다. 미분류도 색을 정할 수 있다 */
+export function setGroupColor(layout: ConversationLayout, groupId: string, color: string | undefined, now = Date.now()): ConversationLayout {
+  const group = layout.groups.find((g) => g.id === groupId);
+  if (!group || group.color === color) return layout;
+  const { color: _, ...rest } = group;
+  const next = color ? { ...rest, color } : rest;
+  return withGroups(layout, layout.groups.map((g) => (g === group ? next : g)), now);
 }
 
 /** 사용자가 요청했을 때만: 열 안 블록을 대화 순서(order 오름차순)로 */

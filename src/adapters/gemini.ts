@@ -1,5 +1,5 @@
 import type { SiteAdapter, RenderedQuestionEl } from './types';
-import { contentPos, findScrollParent, outermost, turnRuns } from './dom';
+import { allShown, contentPos, findScrollParent, firstShown, outermost, turnRuns } from './dom';
 import { geminiConversationId, geminiQuestionText } from './gemini-parse';
 
 // 2026-12-01 조사 기준 (Angular 앱: _ngcontent-*, ng-star-inserted 같은 자동 생성 속성·클래스는 쓰지 않는다)
@@ -39,14 +39,16 @@ export const geminiAdapter: SiteAdapter = {
   getConversationId: (url) => geminiConversationId(url.pathname),
 
   getScrollContainer() {
-    const scroller = document.querySelector<HTMLElement>(SCROLLER);
+    // 숨겨진 화면에 남은 컨테이너는 건너뛴다
+    const scrollers = allShown<HTMLElement>(SCROLLER);
+    const scroller = scrollers.find((s) => s.scrollHeight > s.clientHeight) ?? scrollers[0] ?? null;
     if (scroller && scroller.scrollHeight > scroller.clientHeight) return scroller;
-    const first = document.querySelector(QUESTION);
+    const first = firstShown(QUESTION);
     return first ? findScrollParent(first) : scroller;
   },
 
   getRenderedQuestions() {
-    const turns = outermost([...document.querySelectorAll<HTMLElement>(TURN)]);
+    const turns = outermost(allShown<HTMLElement>(TURN));
     if (turns.length === 0) return [];
     const container = geminiAdapter.getScrollContainer();
     if (!container) return [];

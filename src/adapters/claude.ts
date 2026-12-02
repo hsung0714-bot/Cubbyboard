@@ -1,5 +1,5 @@
 import type { SiteAdapter, RenderedQuestionEl } from './types';
-import { contentPos, findScrollParent, outermost, textOf, turnRuns } from './dom';
+import { allShown, contentPos, findScrollParent, firstShown, outermost, textOf, turnRuns } from './dom';
 
 // 2026-12-01 조사 기준
 // - 질문: [data-testid="user-message"]
@@ -17,16 +17,17 @@ export const claudeAdapter: SiteAdapter = {
   getConversationId: (url) => url.pathname.match(/^\/chat\/([\w-]+)/)?.[1] ?? null,
 
   getScrollContainer() {
-    const first = document.querySelector(QUESTION);
+    const first = firstShown(QUESTION);
     return first ? findScrollParent(first) : null;
   },
 
   getRenderedQuestions() {
-    const nodes = [...document.querySelectorAll<HTMLElement>(QUESTION)];
+    // 숨겨진 요소(다른 화면에 남은 질문 등)는 위치를 잴 수 없으니 뺀다
+    const nodes = allShown<HTMLElement>(QUESTION);
     if (nodes.length === 0) return [];
     const container = findScrollParent(nodes[0]!);
     // 질문·답변 메시지 전체로 연속 구간을 판단 (항상 그려지는 마지막 턴 등을 분리하기 위해)
-    const turns = outermost([...document.querySelectorAll(`[${TURN_KEY}]`)]);
+    const turns = outermost(allShown(`[${TURN_KEY}]`));
     const runs = turnRuns(turns);
     const out: RenderedQuestionEl[] = [];
     for (const el of nodes) {

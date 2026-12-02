@@ -10,6 +10,9 @@
   --bn-text-2: #6b6a66;
   --bn-text-3: #9a9893;
   --bn-accent: #378add;
+  --bn-danger: #d9534f;
+  --bn-scroll: rgba(0, 0, 0, 0.14);
+  --bn-scroll-hover: rgba(0, 0, 0, 0.32);
   --bn-shadow: 0 8px 28px rgba(0, 0, 0, 0.14), 0 2px 6px rgba(0, 0, 0, 0.08);
 
   font-family: -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Pretendard', 'Noto Sans KR', 'Segoe UI',
@@ -29,6 +32,9 @@
   --bn-text-2: #b0aea6;
   --bn-text-3: #7d7b74;
   --bn-accent: #6aa8ea;
+  --bn-danger: #f07a76;
+  --bn-scroll: rgba(255, 255, 255, 0.14);
+  --bn-scroll-hover: rgba(255, 255, 255, 0.34);
   --bn-shadow: 0 8px 28px rgba(0, 0, 0, 0.5), 0 2px 6px rgba(0, 0, 0, 0.3);
 }
 
@@ -67,7 +73,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 7px 8px 7px 10px;
+  padding: 9px 8px 9px 10px;
   border-bottom: 1px solid var(--bn-border);
   cursor: move;
   user-select: none;
@@ -75,18 +81,35 @@
   flex-shrink: 0;
 }
 
-.bn-grip {
-  fill: var(--bn-text-3);
+.bn-mark {
+  display: block;
+  flex-shrink: 0;
 }
 
 .bn-title {
-  font-weight: 600;
-  font-size: 13px;
+  font-weight: 700;
+  font-size: 15px;
+  letter-spacing: -0.01em;
 }
 
-.bn-count {
-  font-size: 12px;
-  color: var(--bn-text-3);
+/* 브랜드 주황은 마크·개수 배지에만. 조작 색(--bn-accent)과 섞지 않는다 */
+.bn-root {
+  --bn-badge-bg: #faeeda;
+  --bn-badge-text: #633806;
+}
+.bn-root[data-theme='dark'] {
+  --bn-badge-bg: rgba(240, 140, 46, 0.18);
+  --bn-badge-text: #f5b76e;
+}
+.bn-count,
+.bn-launcher-count {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--bn-badge-bg);
+  color: var(--bn-badge-text);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 16px;
 }
 
 .bn-spacer {
@@ -354,18 +377,35 @@
   bottom: 120px;
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 6px 12px;
+  gap: 8px;
+  height: 36px;
+  padding: 0 10px 0 7px;
   border-radius: 999px;
   background: var(--bn-bg);
   border: 1px solid var(--bn-border-strong);
   box-shadow: var(--bn-shadow);
-  font-size: 12px;
-  font-weight: 600;
+  transition: transform 0.12s ease, border-color 0.12s ease;
 }
-.bn-launcher-count {
-  font-weight: 400;
-  color: var(--bn-text-3);
+.bn-launcher:hover {
+  border-color: var(--bn-text-3);
+  transform: translateY(-1px);
+}
+/* 미니 보드: 그룹마다 세로 막대(높이 = 블록 수 비례) */
+.bn-launcher-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 20px;
+}
+.bn-launcher-bars > span {
+  width: 5px;
+  border-radius: 1.5px;
+  background: var(--bn-text-3);
+}
+.bn-launcher-bars > .is-more {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
 }
 
 /* ---------- 2단계: 헤더 버튼·그룹·드래그 ---------- */
@@ -401,6 +441,16 @@
 .bn-column-head.is-draggable {
   cursor: grab;
   touch-action: none;
+}
+/* 끄는 중엔 DragOverlay(.is-overlay)가 grabbing 커서를 맡는다 */
+/* 열 손잡이: 자리는 늘 차지해 hover 때 이름이 밀리지 않게 */
+.bn-col-grip {
+  flex-shrink: 0;
+  fill: var(--bn-text-3);
+  opacity: 0;
+}
+.bn-column-head.is-draggable:hover .bn-col-grip {
+  opacity: 1;
 }
 .bn-column-name {
   flex: 1;
@@ -456,7 +506,37 @@
   background: var(--bn-bg-soft);
 }
 .bn-menu button.is-danger {
-  color: #d9534f;
+  color: var(--bn-danger);
+}
+.bn-menu-label {
+  padding: 4px 8px 2px;
+  font-size: 11px;
+  color: var(--bn-text-3);
+}
+.bn-menu-seg {
+  display: flex;
+  gap: 2px;
+  margin: 2px 4px 4px;
+  padding: 2px;
+  border-radius: 6px;
+  background: var(--bn-bg-soft);
+}
+.bn-menu .bn-menu-seg button {
+  flex: 1;
+  padding: 4px 6px;
+  text-align: center;
+  color: var(--bn-text-2);
+}
+.bn-menu .bn-menu-seg button.is-active {
+  background: var(--bn-bg);
+  color: var(--bn-accent);
+  font-weight: 600;
+  box-shadow: 0 0 0 1px var(--bn-border);
+}
+.bn-menu-sep {
+  height: 1px;
+  margin: 2px 0;
+  background: var(--bn-border);
 }
 
 .bn-add-column {
@@ -571,6 +651,28 @@
 .bn-menu .bn-swatch.is-selected {
   outline: 2px solid var(--bn-text);
   outline-offset: 1px;
+}
+
+/* ---------- 그룹 색 ---------- */
+
+.bn-root {
+  --bn-group-tint: 8%;
+}
+.bn-root[data-theme='dark'] {
+  --bn-group-tint: 12%;
+}
+/* 위쪽 3px 띠는 배경 레이어라 열의 둥근 모서리를 그대로 따른다. .is-unsorted 파란 배경보다 뒤에 둬서 우선 */
+.bn-column.has-color {
+  background:
+    linear-gradient(var(--bn-group-color), var(--bn-group-color)) top / 100% 3px no-repeat,
+    color-mix(in srgb, var(--bn-group-color) var(--bn-group-tint), var(--bn-bg-soft));
+}
+.bn-column-dot {
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--bn-group-color);
 }
 
 .bn-tooltip {
@@ -766,7 +868,7 @@
 }
 .bn-report-error {
   margin: 0;
-  color: #e5484d;
+  color: var(--bn-danger);
 }
 .bn-empty-button.is-primary {
   background: var(--bn-accent);
@@ -780,4 +882,35 @@
 .bn-empty-button:disabled {
   opacity: 0.5;
   cursor: default;
+}
+
+/* ---------- 스크롤바 ----------
+   이 파일은 Shadow DOM 안에만 들어가므로 사이트 스크롤바에는 닿지 않는다.
+   크롬 121+는 scrollbar-width/color가 있으면 ::-webkit-scrollbar를 무시해서(폭 6px 지정 불가),
+   표준 속성은 ::-webkit-scrollbar를 모르는 브라우저에만 준다. */
+
+.bn-root *::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.bn-root *::-webkit-scrollbar-track,
+.bn-root *::-webkit-scrollbar-corner {
+  background: transparent;
+}
+.bn-root *::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: var(--bn-scroll);
+}
+.bn-root *:hover::-webkit-scrollbar-thumb {
+  background: var(--bn-scroll-hover);
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  .bn-root * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--bn-scroll) transparent;
+  }
+  .bn-root *:hover {
+    scrollbar-color: var(--bn-scroll-hover) transparent;
+  }
 }
