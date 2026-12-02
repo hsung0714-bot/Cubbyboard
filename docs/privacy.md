@@ -8,7 +8,7 @@ title: Cubby 개인정보처리방침 / Privacy Policy
 
 Cubby는 AI 채팅(Claude, ChatGPT, Gemini)에서 내가 한 질문을 블록으로 보여 주고, 그룹으로 정리하고, 클릭하면 그 질문으로 이동하게 해 주는 크롬 확장 프로그램입니다. Cubby는 오픈소스이며 소스 코드는 [GitHub](https://github.com/hsung0714-bot/Cubbyboard)에서 누구나 확인할 수 있습니다.
 
-**요약: Cubby가 읽은 정보는 내 브라우저 안에만 저장되고, 어디로도 전송되지 않습니다. 서버, 분석 도구, 광고가 없습니다.**
+**요약: Cubby가 읽은 정보는 내 브라우저 안에만 저장되고, 어디로도 전송되지 않습니다. 서버, 분석 도구, 광고가 없습니다. 유일한 예외는 내가 직접 작성해 제출하는 버그 제보입니다(3번).**
 
 ## 1. Cubby가 읽는 정보
 
@@ -40,10 +40,13 @@ Cubby는 다음 정보를 **내 브라우저의 확장 프로그램 전용 저�
 
 ## 3. 외부 전송 없음
 
-- Cubby는 어떤 서버에도 데이터를 보내지 않습니다. Cubby에는 서버가 없습니다.
+- Cubby는 어떤 서버에도 데이터를 보내지 않습니다. Cubby에는 서버가 없습니다. 아래 버그 제보만 예외입니다.
 - 분석 도구, 광고, 추적 코드가 없습니다.
 - 정보를 판매하거나 제3자와 공유하지 않습니다.
-- 질문을 찾지 못할 때 보이는 "제보하기" 버튼은 내가 누를 때만 GitHub 이슈 작성 페이지를 새 탭으로 엽니다. 이때 Cubby가 내 질문이나 대화 내용을 자동으로 채워 넣지 않습니다.
+- **버그 제보:** 질문을 찾지 못할 때 보이는 "제보하기"를 누르면 보드 안에 제보 양식이 열립니다. **내가 "제출하기"를 누를 때만** 다음 내용이 폼 전송 서비스 [Web3Forms](https://web3forms.com/privacy)를 거쳐 개발자의 이메일로 전송됩니다.
+  - 내가 입력한 내용(무슨 일이 있었는지, 재현 방법, "새로고침하면 괜찮아져요" 체크 여부, 선택으로 적은 답장 받을 이메일)
+  - 사이트 이름, Cubby 버전, 브라우저 정보(User-Agent)
+  - Cubby는 내 질문, 대화 내용, 보드 배치를 제보에 자동으로 넣지 않습니다. 제보 내용은 버그를 고치고 답장하는 데만 씁니다.
 
 ## 4. 권한
 
@@ -73,7 +76,7 @@ Last updated: December 1, 2026
 
 Cubby is a Chrome extension that shows the questions you asked in AI chats (Claude, ChatGPT, Gemini) as blocks, lets you sort them into groups, and takes you back to a question when you click its block. Cubby is open source; anyone can read the code on [GitHub](https://github.com/hsung0714-bot/Cubbyboard).
 
-**In short: what Cubby reads stays in your browser and is never sent anywhere. There is no server, no analytics and no advertising.**
+**In short: what Cubby reads stays in your browser and is never sent anywhere. There is no server, no analytics and no advertising. The only exception is a bug report you write and submit yourself (section 3).**
 
 ## 1. What Cubby reads
 
@@ -105,10 +108,13 @@ Cubby does not use Chrome sync (`chrome.storage.sync`), so this data does not mo
 
 ## 3. No data leaves your browser
 
-- Cubby does not send data to any server. Cubby has no server.
+- Cubby does not send data to any server. Cubby has no server. Bug reports, below, are the only exception.
 - Cubby has no analytics, advertising or tracking code.
 - Cubby does not sell or share any data with third parties.
-- The "제보하기" (Report) button, shown when Cubby cannot find questions on a page, opens GitHub's new-issue page in a new tab only when you click it. Cubby does not fill in your questions or conversation.
+- **Bug reports:** The "제보하기" (Report) button, shown when Cubby cannot find questions on a page, opens a report form inside the board. **Only when you click "제출하기" (Submit)** is the following sent to the developer's email through the form service [Web3Forms](https://web3forms.com/privacy):
+  - What you typed (what happened, steps to reproduce, whether reloading fixes it, and an optional reply-to email)
+  - The site name, the Cubby version, and your browser's User-Agent
+  - Cubby does not add your questions, conversation or board to the report. Reports are used only to fix bugs and to reply to you.
 
 ## 4. Permissions
 

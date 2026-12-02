@@ -721,3 +721,63 @@
   font-size: 10px;
   color: var(--bn-text-3);
 }
+
+/* ---------- 버그 제보 폼 ---------- */
+
+.bn-report {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  overflow-y: auto;
+  font-size: 12px;
+}
+.bn-report-note {
+  margin: 0;
+  font-size: 11px;
+  color: var(--bn-text-2);
+}
+.bn-report-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-weight: 600;
+}
+.bn-report-field textarea,
+.bn-report-field input {
+  font: inherit;
+  font-weight: 400;
+  color: var(--bn-text);
+  background: var(--bn-bg-soft);
+  border: 1px solid var(--bn-border-strong);
+  border-radius: 6px;
+  padding: 6px 8px;
+  outline: none;
+  resize: vertical;
+}
+.bn-report-field textarea:focus,
+.bn-report-field input:focus {
+  border-color: var(--bn-accent);
+}
+.bn-report-check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.bn-report-error {
+  margin: 0;
+  color: #e5484d;
+}
+.bn-empty-button.is-primary {
+  background: var(--bn-accent);
+  border-color: var(--bn-accent);
+  color: #fff;
+}
+.bn-empty-button.is-primary:hover {
+  opacity: 0.9;
+  background: var(--bn-accent);
+}
+.bn-empty-button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
