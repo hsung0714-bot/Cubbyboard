@@ -1,11 +1,12 @@
-import { planJump } from '../core/jump';
+import { nextStep, planJump } from '../core/jump';
 import type { ConversationLayout } from '../core/model';
 import type { SiteAdapter } from '../adapters';
 import { splitRuns } from '../core/merge';
 import { viewportCenterPos } from '../adapters/dom';
 
-const MAX_STEPS = 30;
-const MAX_MS = 5000;
+// 긴 대화(위쪽 예전 턴을 네트워크로 불러오는 Gemini 등)도 기다릴 수 있게. 사용자가 스크롤하면 바로 취소된다
+const MAX_STEPS = 150;
+const MAX_MS = 20_000;
 const STEP_RATIO = 0.8;
 const SETTLE_MS = 160;
 /** 목적지가 화면 높이의 이 배수 안이면 부드럽게, 더 멀면 바로 이동 */
@@ -27,6 +28,8 @@ export async function jumpTo(
 ): Promise<JumpResult> {
   const started = Date.now();
   let usedApprox = false;
+  let stride = 0;
+  let lastDir: 'up' | 'down' | null = null;
 
   for (let step = 0; step < MAX_STEPS && Date.now() - started < MAX_MS; step++) {
     if (signal.cancelled) return 'timeout';
@@ -59,8 +62,9 @@ export async function jumpTo(
       usedApprox = true;
       jumpScroll(container, Math.max(0, approx - container.clientHeight / 2));
     } else if (plan === 'up' || plan === 'down') {
-      const delta = container.clientHeight * STEP_RATIO;
-      jumpScroll(container, container.scrollTop + (plan === 'up' ? -delta : delta));
+      stride = nextStep(stride, container.clientHeight * STEP_RATIO, container.scrollHeight, lastDir, plan);
+      lastDir = plan;
+      jumpScroll(container, container.scrollTop + (plan === 'up' ? -stride : stride));
     } else {
       // 판단 기준이 없으면 위쪽부터 훑는다
       jumpScroll(container, container.scrollTop - container.clientHeight * STEP_RATIO);
