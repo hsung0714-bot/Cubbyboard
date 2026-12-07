@@ -107,7 +107,7 @@ export function App({ controller }: { controller: Controller }) {
                   {canSearch && search}
                   {scanProgress === null ? (
                     <button
-                      className="bn-text-btn"
+                      className="bn-text-btn bn-scan-btn"
                       onClick={() => void controller.scanAll()}
                       title="대화를 끝까지 훑어 모든 질문을 불러와요"
                     >
@@ -116,7 +116,8 @@ export function App({ controller }: { controller: Controller }) {
                   ) : (
                     <>
                       <span className="bn-scan-progress" role="status">
-                        불러오는 중 {Math.round(scanProgress * 100)}%
+                        <span className="bn-scan-label">불러오는 중 </span>
+                        {Math.round(scanProgress * 100)}%
                       </span>
                       <button className="bn-text-btn" onClick={controller.cancelScan}>
                         취소

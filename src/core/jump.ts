@@ -25,3 +25,13 @@ export function planJump(layout: ConversationLayout, targetId: string, renderedI
   if (target.order > max) return 'down';
   return 'gone';
 }
+
+/**
+ * 탐색 한 걸음의 폭. 같은 방향으로 계속 가면(먼 질문) 두 배로, 방향이 뒤집히면(지나침) 반으로.
+ * 가까운 질문은 첫 걸음(base)에서 찾으므로 지금처럼 한 칸씩 움직인다.
+ */
+export function nextStep(step: number, base: number, max: number, prev: 'up' | 'down' | null, dir: 'up' | 'down'): number {
+  if (prev === null) return base;
+  if (prev === dir) return Math.min(step * 2, Math.max(max, base));
+  return Math.max(step / 2, base);
+}

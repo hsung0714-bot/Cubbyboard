@@ -3,9 +3,9 @@ import type { SiteAdapter } from '../adapters';
 const STEP_RATIO = 0.7;
 const SETTLE_MS = 150;
 /** 맨 위에서 지연 로딩이 끝나길(scrollHeight가 멈추길) 기다리는 최대 시간 */
-const TOP_LOAD_MAX_MS = 20_000;
+const TOP_LOAD_MAX_MS = 60_000;
 /** 이만큼 scrollHeight가 그대로면 위쪽 로딩이 끝난 것으로 본다 (네트워크로 불러오는 Gemini 등) */
-const TOP_STABLE_MS = 1000;
+const TOP_STABLE_MS = 2000;
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 

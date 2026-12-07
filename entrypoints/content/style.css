@@ -67,6 +67,8 @@
   border-radius: 12px;
   box-shadow: var(--bn-shadow);
   overflow: hidden;
+  /* 좁은 창에서 헤더를 줄이기 위한 기준(아래 @container) */
+  container-type: inline-size;
 }
 
 .bn-header {
@@ -511,6 +513,8 @@
   display: flex;
   flex-direction: column;
   min-width: 140px;
+  /* 버튼 폭(20px) 기준으로 줄어들어 '라이트'가 두 줄로 꺾이지 않게 */
+  width: max-content;
   padding: 4px;
   border-radius: 8px;
   background: var(--bn-bg);
@@ -806,6 +810,25 @@
   font-size: 11px;
   color: var(--bn-text-3);
   white-space: nowrap;
+}
+
+/* 좁은 창: 헤더 버튼이 겹치거나 닫기 버튼이 잘리지 않게 덜 중요한 것부터 숨긴다 */
+.bn-header > .bn-icon-btn,
+.bn-header .bn-menu-wrap {
+  flex-shrink: 0;
+}
+@container (max-width: 400px) {
+  .bn-title,
+  .bn-scan-label {
+    display: none;
+  }
+}
+/* 검색창을 열면 헤더가 훨씬 길어진다: 검색하는 동안만 제목·전체 불러오기를 숨김 */
+@container (max-width: 520px) {
+  .bn-header:has(.bn-search) .bn-title,
+  .bn-header:has(.bn-search) .bn-scan-btn {
+    display: none;
+  }
 }
 
 /* 접힌 창: 헤더 + 그룹 칩 */
