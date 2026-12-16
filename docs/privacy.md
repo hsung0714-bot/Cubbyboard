@@ -2,136 +2,104 @@
 title: Cubby 개인정보처리방침 / Privacy Policy
 ---
 
-# Cubby 개인정보처리방침
+# Cubby 개인정보처리방침 / Privacy Policy
 
-최종 수정일: 2026년 12월 1일
+시행일 / Effective date: 2026-12-16
 
-Cubby는 AI 채팅(Claude, ChatGPT, Gemini)에서 내가 한 질문을 블록으로 보여 주고, 그룹으로 정리하고, 클릭하면 그 질문으로 이동하게 해 주는 크롬 확장 프로그램입니다. Cubby는 오픈소스이며 소스 코드는 [GitHub](https://github.com/hsung0714-bot/Cubbyboard)에서 누구나 확인할 수 있습니다.
-
-**요약: Cubby가 읽은 정보는 내 브라우저 안에만 저장되고, 어디로도 전송되지 않습니다. 서버, 분석 도구, 광고가 없습니다. 유일한 예외는 내가 직접 작성해 제출하는 버그 제보입니다(3번).**
-
-## 1. Cubby가 읽는 정보
-
-Cubby는 아래 세 사이트의 대화 화면에서만 동작합니다.
-
-- claude.ai
-- chatgpt.com
-- gemini.google.com
-
-이 사이트들에서 Cubby가 화면(페이지 내용)에서 읽는 것은 다음뿐입니다.
-
-| 읽는 정보 | 용도 |
-|---|---|
-| 내가 보낸 질문의 텍스트 (Gemini에서 파일만 보낸 질문은 첨부 파일 이름) | 블록에 질문 미리보기를 보여 주고, 블록을 검색하기 위해 |
-| 사이트가 각 메시지(질문·답변 묶음)에 붙여 둔 ID | 블록과 실제 질문을 연결해 클릭하면 그 위치로 이동하기 위해 |
-| 주소창에 있는 대화 ID | 대화마다 보드 배치를 따로 저장하기 위해 |
-| 질문이 화면에서 놓인 위치 | 클릭 이동과 "지금 보고 있는 질문" 표시를 위해 |
-
-Cubby는 **AI의 답변 내용, 로그인 정보, 이름·이메일 같은 계정 정보, 다른 웹사이트의 내용, 방문 기록을 읽지 않습니다.**
-
-## 2. 저장하는 정보와 저장 위치
-
-Cubby는 다음 정보를 **내 브라우저의 확장 프로그램 전용 저장소(`chrome.storage.local`)에만** 저장합니다.
-
-- 대화별 보드: 질문 미리보기(질문 앞부분 최대 120자), 메시지 ID, 대략적인 위치, 내가 만든 그룹 이름·색, 내가 바꾼 블록 이름·색·핀 고정 여부, 마지막으로 바뀐 시각
-- 보드 창 설정: 창 위치·크기(화면 대비 비율), 열림·접힘·도킹 상태, 테마(자동·라이트·다크)
-
-이 정보는 Chrome 동기화(`chrome.storage.sync`)를 쓰지 않으므로 다른 기기로 넘어가지 않습니다.
-
-## 3. 외부 전송 없음
-
-- Cubby는 어떤 서버에도 데이터를 보내지 않습니다. Cubby에는 서버가 없습니다. 아래 버그 제보만 예외입니다.
-- 분석 도구, 광고, 추적 코드가 없습니다.
-- 정보를 판매하거나 제3자와 공유하지 않습니다.
-- **버그 제보:** 질문을 찾지 못할 때 보이는 "제보하기"를 누르면 보드 안에 제보 양식이 열립니다. **내가 "제출하기"를 누를 때만** 다음 내용이 폼 전송 서비스 [Web3Forms](https://web3forms.com/privacy)를 거쳐 개발자의 이메일로 전송됩니다.
-  - 내가 입력한 내용(무슨 일이 있었는지, 재현 방법, "새로고침하면 괜찮아져요" 체크 여부, 선택으로 적은 답장 받을 이메일)
-  - 사이트 이름, Cubby 버전, 브라우저 정보(User-Agent)
-  - Cubby는 내 질문, 대화 내용, 보드 배치를 제보에 자동으로 넣지 않습니다. 제보 내용은 버그를 고치고 답장하는 데만 씁니다.
-
-## 4. 권한
-
-| 권한 | 이유 |
-|---|---|
-| `storage` | 위 2번의 보드 배치와 창 설정을 브라우저 안에 저장하기 위해 |
-| claude.ai, chatgpt.com, gemini.google.com 접근 | 이 세 사이트의 대화 화면에서 질문을 찾아 보드를 띄우기 위해 |
-
-## 5. 삭제 방법
-
-- **이 대화만 정리하기:** 보드의 메뉴에서 "이 대화 보드 초기화"를 누르면 그 대화의 그룹·블록 이름·색·핀이 모두 지워집니다. 그다음 화면에 보이는 질문을 다시 수집해 새 보드를 만듭니다.
-- **모든 데이터 지우기:** `chrome://extensions`에서 Cubby를 삭제하면 Cubby가 저장한 모든 정보가 브라우저에서 함께 삭제됩니다.
-
-## 6. 변경 안내
-
-데이터를 다루는 방식이 바뀌면 이 문서를 먼저 수정하고, 바뀐 내용과 날짜를 [GitHub 저장소](https://github.com/hsung0714-bot/Cubbyboard)의 릴리스 노트에도 적습니다.
-
-## 7. 문의
-
-궁금한 점은 [GitHub 이슈](https://github.com/hsung0714-bot/Cubbyboard/issues)로 남겨 주세요.
+[한국어](#한국어) · [English](#english)
 
 ---
 
-# Cubby Privacy Policy
+## 한국어
 
-Last updated: December 1, 2026
+Cubby(이하 "확장 프로그램")는 AI 채팅 화면의 질문을 블록으로 정리하는 크롬 확장 프로그램입니다. 이 방침은 확장 프로그램이 어떤 정보를 다루는지 설명합니다.
 
-Cubby is a Chrome extension that shows the questions you asked in AI chats (Claude, ChatGPT, Gemini) as blocks, lets you sort them into groups, and takes you back to a question when you click its block. Cubby is open source; anyone can read the code on [GitHub](https://github.com/hsung0714-bot/Cubbyboard).
+### 1. 다루는 정보
 
-**In short: what Cubby reads stays in your browser and is never sent anywhere. There is no server, no analytics and no advertising. The only exception is a bug report you write and submit yourself (section 3).**
+확장 프로그램은 대화 화면에서 사용자가 보낸 질문의 텍스트(Gemini에서 파일만 보낸 질문은 파일 이름), 사이트가 붙인 메시지 ID, 질문의 화면 위치, 주소의 대화 ID를 읽습니다. 그중 보드를 쓰는 데 필요한 다음 정보만 사용자의 브라우저 안(`chrome.storage.local`)에 저장합니다.
 
-## 1. What Cubby reads
+- 대화별 보드 배치: 사이트 이름, 대화 ID, 메시지 ID, 질문의 순서와 대략적인 위치, 그룹 이름·색·순서, 블록 순서, 핀·색·직접 바꾼 블록 이름, 마지막으로 바뀌거나 전체를 불러온 시각
+- 질문 미리보기: 사용자가 보낸 질문의 앞부분(최대 120자)
+- 보드 창 설정: 위치, 크기, 열림·접힘·도킹 상태, 테마
 
-Cubby runs only on the chat pages of these three sites:
+확장 프로그램은 계정 정보(이름, 이메일 등), AI의 답변 내용, 다른 웹사이트의 방문 기록을 수집하지 않습니다. 이메일 주소는 사용자가 버그 제보에 직접 적은 경우에만 받습니다(3번).
 
-- claude.ai
-- chatgpt.com
-- gemini.google.com
+### 2. 정보가 쓰이는 곳
 
-On those pages, Cubby reads only the following from the page content:
+저장한 정보는 보드를 다시 그리고, 블록을 검색하고, 블록을 눌렀을 때 해당 질문으로 이동하는 데에만 씁니다.
 
-| What | Why |
-|---|---|
-| The text of the questions you sent (for a Gemini question that is only an attachment, the file name) | To show a preview on each block and to search blocks |
-| The ID the site gives each message (question and answer turn) | To link each block to its question so a click can scroll there |
-| The conversation ID in the address bar | To keep a separate board for each conversation |
-| Where each question sits on the page | To scroll to it and to highlight the question you are currently viewing |
+### 3. 외부 전송과 제3자 제공
 
-Cubby **does not read AI answers, sign-in data, account details such as your name or email, content of any other website, or your browsing history.**
+확장 프로그램에는 자체 서버가 없습니다. 저장한 정보는 사용자의 기기 밖으로 보내지 않으며, 판매하거나 제3자에게 제공하지 않습니다. 분석 도구나 광고도 사용하지 않습니다.
 
-## 2. What Cubby stores, and where
+유일한 외부 전송은 버그 제보입니다. 보드의 '버그 제보' 또는 '제보하기'를 누르면 보드 안에 빈 양식이 열리고, 사용자가 '제출하기'를 누를 때만 다음 내용이 폼 전송 서비스 [Web3Forms](https://web3forms.com/privacy)를 거쳐 개발자의 이메일로 전송됩니다.
 
-Cubby stores the following **only in your browser's extension storage (`chrome.storage.local`)**:
+- 사용자가 직접 입력한 내용: 오류 설명, 발생 경로, 새로고침으로 해결되는지 여부, 답장 받을 이메일(선택)
+- 사이트 이름, 확장 프로그램 버전, 브라우저 정보(User-Agent)
 
-- A board for each conversation: question previews (up to the first 120 characters of each question), message IDs, approximate positions, the groups you create with their names and colors, the block titles, colors and pins you set, and the time the board last changed
-- Board window settings: position and size (as a fraction of the screen), whether it is open, collapsed or docked, and the theme (auto, light or dark)
+질문, 대화 내용, 보드 배치는 제보에 자동으로 넣지 않습니다. 제보 내용은 버그를 고치고 답장하는 데에만 씁니다.
 
-Cubby does not use Chrome sync (`chrome.storage.sync`), so this data does not move to your other devices.
+### 4. 동작하는 사이트
 
-## 3. No data leaves your browser
+확장 프로그램은 claude.ai, chatgpt.com, gemini.google.com에서만 동작합니다.
 
-- Cubby does not send data to any server. Cubby has no server. Bug reports, below, are the only exception.
-- Cubby has no analytics, advertising or tracking code.
-- Cubby does not sell or share any data with third parties.
-- **Bug reports:** The "제보하기" (Report) button, shown when Cubby cannot find questions on a page, opens a report form inside the board. **Only when you click "제출하기" (Submit)** is the following sent to the developer's email through the form service [Web3Forms](https://web3forms.com/privacy):
-  - What you typed (what happened, steps to reproduce, whether reloading fixes it, and an optional reply-to email)
-  - The site name, the Cubby version, and your browser's User-Agent
-  - Cubby does not add your questions, conversation or board to the report. Reports are used only to fix bugs and to reply to you.
+### 5. 삭제 방법
 
-## 4. Permissions
+- 보드 메뉴의 '이 대화 보드 초기화'로 대화 하나의 보드를 지울 수 있습니다. 그 뒤에는 '전체 불러오기'를 눌러야 질문을 다시 모읍니다.
+- 확장 프로그램을 삭제하면 브라우저에 저장된 모든 정보가 함께 지워집니다.
 
-| Permission | Why |
-|---|---|
-| `storage` | To save the boards and window settings described in section 2 in your browser |
-| Access to claude.ai, chatgpt.com, gemini.google.com | To find questions on those chat pages and show the board there |
+### 6. 방침 변경
 
-## 5. Deleting your data
+방침이 바뀌면 이 페이지에 시행일과 함께 올립니다.
 
-- **One conversation:** "이 대화 보드 초기화" (reset this board) in the board menu removes that conversation's groups, block titles, colors and pins, then rebuilds the board from the questions currently on the page.
-- **Everything:** Removing Cubby at `chrome://extensions` deletes everything Cubby stored from your browser.
+### 7. 문의
 
-## 6. Changes
+GitHub 이슈: <https://github.com/hsung0714-bot/Cubbyboard/issues>
 
-If the way Cubby handles data changes, this page will be updated first, and the change and its date will be noted in the release notes on the [GitHub repository](https://github.com/hsung0714-bot/Cubbyboard).
+---
 
-## 7. Contact
+## English
 
-Please open a [GitHub issue](https://github.com/hsung0714-bot/Cubbyboard/issues).
+Cubby ("the extension") is a Chrome extension that organizes the questions in an AI chat into blocks. This policy explains what information the extension handles.
+
+### 1. Information handled
+
+On chat pages, the extension reads the text of the questions you sent (for a Gemini question that is only an attachment, the file name), the message IDs the site assigns, where questions sit on the page, and the conversation ID in the address. Of that, it stores only what the board needs, and only inside your browser (`chrome.storage.local`).
+
+- Board layout for each conversation: site name, conversation ID, message IDs, the order and approximate position of questions, group names, colors and order, block order, pins, colors and renamed block titles, and when the board last changed or was last fully loaded
+- Question previews: the first part (up to 120 characters) of questions you sent
+- Board window settings: position, size, open, collapsed or docked state, theme
+
+The extension does not collect account details (such as your name or email), the AI's answers, or your browsing history on other websites. It receives an email address only if you type one into a bug report (section 3).
+
+### 2. How it is used
+
+The stored information is used only to draw your board again, to search blocks, and to scroll to a question when you click its block.
+
+### 3. Sharing and transfer
+
+The extension has no server of its own. Stored information never leaves your device, and it is never sold or shared with third parties. The extension uses no analytics and no ads.
+
+The only external transfer is a bug report. "버그 제보" or "제보하기" (Report a bug) opens an empty form inside the board. Only when you click "제출하기" (Submit) is the following sent to the developer's email through the form service [Web3Forms](https://web3forms.com/privacy):
+
+- What you typed: a description of the problem, steps to reproduce it, whether reloading fixes it, and an optional reply-to email
+- The site name, the extension version, and your browser information (User-Agent)
+
+Your questions, conversation and board are never added to a report automatically. Reports are used only to fix bugs and to reply to you.
+
+### 4. Where it runs
+
+The extension runs only on claude.ai, chatgpt.com and gemini.google.com.
+
+### 5. Deleting your data
+
+- "이 대화 보드 초기화" (Reset this board) in the board menu deletes the board for one conversation. Questions are collected again only after you click "전체 불러오기" (Load all).
+- Uninstalling the extension deletes all information stored in your browser.
+
+### 6. Changes
+
+Any change to this policy will be posted on this page with a new effective date.
+
+### 7. Contact
+
+GitHub issues: <https://github.com/hsung0714-bot/Cubbyboard/issues>

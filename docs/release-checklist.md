@@ -21,7 +21,7 @@ title: Cubby 출시 체크리스트
 - [x] 🗂 이름·설명을 `public/_locales/{ko,en}/messages.json`으로 분리, 설명 132자 이내 (ko 79자, en 127자)
 - [x] 🗂 권한 최소화: `storage` + 콘텐츠 스크립트 호스트 3곳(claude.ai, chatgpt.com, gemini.google.com). `chat.openai.com`은 chatgpt.com으로 리디렉션되므로 제거
 - [x] 🗂 디버그 로그 정리: 남은 `console.warn` 1개(Gemini 턴 id 누락)는 개발 빌드에서만 출력
-- [x] 🗂 원격 코드 없음: 빌드 결과에 외부 스크립트 로드·`eval`·`new Function` 없음, 네트워크 요청 없음
+- [x] 🗂 원격 코드 없음: 빌드 결과에 외부 스크립트 로드·`eval`·`new Function` 없음. 네트워크 요청은 사용자가 제출한 버그 제보(Web3Forms)뿐
 - [x] 🗂 `npm run zip` → `.output/cubby-0.9.0-chrome.zip` (약 104KB) 생성 확인, 헤드리스 크롬에서 로드·로캘 문구 확인
 - [x] 🗂 `docs/privacy.md` 개인정보처리방침(한/영)
 - [x] 🗂 `store/listing.md` 스토어 문구(한/영, 개인정보 탭, 베타 문단)
@@ -56,12 +56,12 @@ title: Cubby 출시 체크리스트
 
 준비
 
-- [ ] 🙋 **GitHub Pages 켜기** (개인정보처리방침 URL용)
+- [ ] 🙋 (선택) **GitHub Pages 켜기** — 개인정보처리방침 URL은 GitHub 문서 주소를 쓰므로 없어도 됨
   1. 저장소 Settings → Pages
   2. Build and deployment → Source: **Deploy from a branch**
   3. Branch: **main**, 폴더: **/docs** → Save
   4. 몇 분 뒤 `https://hsung0714-bot.github.io/Cubbyboard/privacy.html` 열리는지 확인
-  - Pages를 쓰지 않으려면 `https://github.com/hsung0714-bot/Cubbyboard/blob/main/docs/privacy.md`를 URL로 써도 된다
+  - 켠 뒤 이 주소를 쓰려면 `store/listing.md`의 URL도 바꾼다
 - [ ] 🙋 출시용 Google 계정 정하기 — **개발자 계정의 이메일은 만든 뒤 바꿀 수 없다.** 공식 문서도 스토어 게시 전용 새 이메일을 권장
 - [ ] 🙋 스크린샷 촬영: 최소 1장, 권장 5장(1280×800) — `docs/store-assets.md`
 - [ ] 🙋 작은 홍보 타일 440×280 만들기 (선택이지만 없으면 노출 순서가 밀림)

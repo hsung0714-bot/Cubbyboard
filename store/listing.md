@@ -39,7 +39,7 @@ Cubby는 내가 한 질문을 블록으로 모아서, 대화 옆에 작은 보�
 블록은 내 마음대로 칸칸이 정리할 수 있어요. "설계", "버그", "나중에 볼 것"처럼 그룹을 만들고 끌어다 놓으면 끝. 블록을 클릭하면 그 질문으로 바로 이동해요.
 
 ■ 이런 걸 할 수 있어요
-• 질문 자동 수집 — 새 질문은 "미분류" 칸에 들어가고, 내가 정리해 둔 배치는 건드리지 않아요
+• 질문 모으기 — 이미 있던 대화는 처음 한 번 "전체 불러오기"를 누르면 모아요. 그 뒤 새 질문은 "미분류" 칸에 자동으로 들어가고, 내가 정리해 둔 배치는 건드리지 않아요
 • 그룹으로 정리 — 그룹을 만들고 이름·색을 붙인 뒤, 블록과 그룹을 끌어서 순서를 바꿔요
 • 클릭하면 이동 — 블록을 누르면 그 질문으로 스크롤하고 잠깐 강조해 줘요
 • 블록 꾸미기 — 블록 이름 바꾸기, 색 태그, 핀 고정
@@ -57,7 +57,7 @@ Cubby는 내가 한 질문을 블록으로 모아서, 대화 옆에 작은 보�
 
 ■ 내 데이터는 내 브라우저에만
 질문 미리보기와 보드 배치는 브라우저 안(chrome.storage.local)에만 저장되고, 어디로도 전송되지 않아요. 서버도, 분석 도구도, 광고도 없어요. (직접 작성해 제출한 버그 제보만 개발자에게 전송돼요.)
-개인정보처리방침: https://hsung0714-bot.github.io/Cubbyboard/privacy.html
+개인정보처리방침: https://github.com/hsung0714-bot/Cubbyboard/blob/main/docs/privacy.md
 
 ■ 오픈소스
 코드는 GitHub에 공개되어 있어요. 버그 제보와 아이디어는 언제든 환영해요!
@@ -73,7 +73,7 @@ Cubby collects your questions as blocks and shows them on a small board right ne
 Sort the blocks however you like. Make groups such as "Design", "Bugs" or "Read later", drag blocks in, and you're done. Click a block to jump straight to that question.
 
 ■ What you can do
-• Questions collected for you — new questions land in "Unsorted" (미분류), and your arrangement is never reshuffled
+• Collect your questions — in an existing chat, click "Load all" (전체 불러오기) once. After that, new questions land in "Unsorted" (미분류) automatically, and your arrangement is never reshuffled
 • Groups — create groups, name and color them, and drag blocks and groups into any order
 • Click to jump — clicking a block scrolls to that question and briefly highlights it
 • Make blocks your own — rename, color-tag and pin blocks
@@ -93,14 +93,12 @@ Note: the board's interface is currently in Korean. English is on the way.
 
 ■ Your data stays in your browser
 Question previews and board layouts are stored only in your browser (chrome.storage.local) and never sent anywhere. No server, no analytics, no ads. (Only a bug report you write and submit yourself is sent to the developer.)
-Privacy policy: https://hsung0714-bot.github.io/Cubbyboard/privacy.html
+Privacy policy: https://github.com/hsung0714-bot/Cubbyboard/blob/main/docs/privacy.md
 
 ■ Open source
 The code is on GitHub. Bug reports and ideas are always welcome!
 https://github.com/hsung0714-bot/Cubbyboard
 ```
-
-> 개인정보처리방침 URL은 GitHub Pages를 켠 뒤의 주소다. 켜기 전이라면 `https://github.com/hsung0714-bot/Cubbyboard/blob/main/docs/privacy.md`로 바꿔 넣는다.
 
 ## 4. 카테고리
 
@@ -161,8 +159,7 @@ https://github.com/hsung0714-bot/Cubbyboard
 
 ### 5-5. 개인정보처리방침 URL
 
-> `https://hsung0714-bot.github.io/Cubbyboard/privacy.html`
-> (Pages를 켜기 전이면 `https://github.com/hsung0714-bot/Cubbyboard/blob/main/docs/privacy.md`)
+> `https://github.com/hsung0714-bot/Cubbyboard/blob/main/docs/privacy.md`
 
 ## 6. 기타 등록정보
 
