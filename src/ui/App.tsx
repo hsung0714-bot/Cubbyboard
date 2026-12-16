@@ -310,6 +310,14 @@ function Body({ status, controller, onReport, ...boardProps }: BodyProps) {
       ) : (
         <Empty title="질문을 찾는 중…" text="대화가 로딩되면 블록이 나타나요." />
       );
+    case 'needs-scan':
+      return (
+        <Empty
+          title="아직 불러온 질문이 없어요"
+          text="전체 불러오기를 누르면 이 대화의 질문을 모두 블록으로 모아요."
+          button={{ label: '전체 불러오기', onClick: () => void controller.scanAll(), primary: true }}
+        />
+      );
     case 'not-found':
       return (
         <Empty
@@ -333,7 +341,7 @@ function Empty({
   title: string;
   text: string;
   action?: { label: string; onClick: () => void };
-  button?: { label: string; onClick: () => void };
+  button?: { label: string; onClick: () => void; primary?: boolean };
 }) {
   return (
     <div className="bn-empty">
@@ -342,7 +350,7 @@ function Empty({
       {(button || action) && (
         <div className="bn-empty-actions">
           {button && (
-            <button className="bn-empty-button" onClick={button.onClick}>
+            <button className={`bn-empty-button${button.primary ? ' is-primary' : ''}`} onClick={button.onClick}>
               {button.label}
             </button>
           )}

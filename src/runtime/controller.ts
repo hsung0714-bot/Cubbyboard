@@ -4,7 +4,7 @@ import { pickAdapter, type SiteAdapter } from '../adapters';
 import { mergeRuns, splitRuns } from '../core/merge';
 import { createLayout, layoutKey, type ConversationLayout, type WindowState } from '../core/model';
 import { decideSync } from '../core/switch';
-import { forgetPositions } from '../core/layout-ops';
+import { forgetPositions, reorderByPos } from '../core/layout-ops';
 import { appStore, showToast } from './state';
 import type { Theme } from '../core/settings';
 import {
@@ -72,6 +72,12 @@ export function createController(ctx: ContentScriptContext): Controller {
   let jumpSignal = { cancelled: false };
   let scanSignal = { cancelled: false };
   let loadToken = 0;
+  // 전체 불러오기가 맨 위에서 예전 턴 로딩을 기다리는 동안엔 병합하지 않는다(위치가 계속 밀려 순서가 틀어짐)
+  let holdSync = false;
+  // 저장된 보드가 없는 대화는 자동으로 모으지 않고 사용자가 '전체 불러오기'를 누를 때까지 기다린다
+  let autoMerge = false;
+  // 새 대화 화면(대화 ID 없음)에서 넘어왔는지: 첫 질문을 보낸 새 대화는 바로 모은다
+  let fromNewChat = false;
   // 정착 대기: 직전 대화의 블록 ID와 대기 마감 시각
   let settle: { prevIds: Set<string>; until: number } | null = null;
   // 블록을 눌러 이동하는 동안엔 스파이를 멈추고 목적지만 강조한다(지나가는 질문이 차례로 강조되지 않게)
@@ -107,6 +113,7 @@ export function createController(ctx: ContentScriptContext): Controller {
       void onLocation();
       return [];
     }
+    if (holdSync) return [];
     const layout = getLayout();
     if (!layout) return [];
     const rendered = adapter.getRenderedQuestions();
@@ -130,6 +137,14 @@ export function createController(ctx: ContentScriptContext): Controller {
     settle = null;
 
     clearTimeout(notFoundTimer);
+    if (!autoMerge) {
+      // 새 대화에서 첫 질문을 보낸 경우만 예외(질문 1개). 그 외엔 사용자가 불러올 때까지 기다린다
+      if (fromNewChat && rendered.length === 1) autoMerge = true;
+      else {
+        appStore.setState({ status: 'needs-scan', renderedIds: [] });
+        return [];
+      }
+    }
     const merged = mergeRuns(layout, splitRuns(rendered), Date.now());
 
     appStore.setState({ status: 'ready', renderedIds: rendered.map((q) => q.id) });
@@ -159,6 +174,7 @@ export function createController(ctx: ContentScriptContext): Controller {
     clearTimeout(notFoundTimer);
 
     if (!id) {
+      fromNewChat = true;
       appStore.setState({ status: 'no-conversation', layout: null, renderedIds: [] });
       return;
     }
@@ -167,6 +183,8 @@ export function createController(ctx: ContentScriptContext): Controller {
     appStore.setState({ status: 'waiting', layout: null, renderedIds: [], spyId: null });
     const layout = await loadLayout(adapter.site, id);
     if (token !== loadToken) return; // 그사이 다른 대화로 이동함
+    autoMerge = Object.keys(layout.blocks).length > 0;
+    if (autoMerge) fromNewChat = false;
     appStore.setState({ layout });
     sync();
 
@@ -299,13 +317,19 @@ export function createController(ctx: ContentScriptContext): Controller {
       jumpSignal.cancelled = true;
       const signal = (scanSignal = { cancelled: false });
       appStore.setState({ scanProgress: 0, jumpingId: null });
+      holdSync = true;
+      autoMerge = true;
+      fromNewChat = false;
       try {
         const { completed, seen } = await scanAll(
           adapter,
           sync,
           (p) => appStore.setState({ scanProgress: p }),
           signal,
-          () => api.updateLayout(forgetPositions),
+          () => {
+            holdSync = false;
+            api.updateLayout(forgetPositions);
+          },
         );
         if (signal.cancelled) return;
         // 아무것도 못 봤으면 화면 구조 문제일 수 있으니 전부 missing으로 만들지 않는다
@@ -316,10 +340,11 @@ export function createController(ctx: ContentScriptContext): Controller {
         api.updateLayout((l) => {
           const blocks = { ...l.blocks };
           for (const b of Object.values(blocks)) if (!seen.has(b.id) && !b.missing) blocks[b.id] = { ...b, missing: true };
-          return { ...l, blocks, lastFullScanAt: Date.now(), updatedAt: Date.now() };
+          return reorderByPos({ ...l, blocks, lastFullScanAt: Date.now(), updatedAt: Date.now() }, seen);
         });
         showToast(`질문 ${seen.size}개를 모두 불러왔어요`);
       } finally {
+        holdSync = false;
         if (signal === scanSignal) appStore.setState({ scanProgress: null });
       }
     },
@@ -334,8 +359,9 @@ export function createController(ctx: ContentScriptContext): Controller {
       jumpSignal.cancelled = true;
       scanSignal.cancelled = true;
       setLayout(createLayout(layout.site, layout.conversationId, Date.now()), true);
+      autoMerge = false;
       sync();
-      showToast('보드를 초기화하고 다시 수집했어요');
+      showToast('보드를 초기화했어요. 전체 불러오기로 다시 모을 수 있어요');
     },
   };
 

@@ -8,6 +8,7 @@ WXT + React 19 + TypeScript + zustand + dnd-kit. 데이터는 `chrome.storage.lo
 1. 모든 블록은 사용자가 마음대로 분류하고 순서를 바꿀 수 있다(미분류 포함). 확장이 자동 정렬로 사용자 배치를 덮어쓰면 안 된다. 정렬은 사용자가 "대화 순서로 정렬"을 눌렀을 때만 한다. 핀·검색·스크롤 스파이처럼 블록을 강조하거나 따로 보여주는 기능도 그룹 안 순서는 바꾸지 않는다.
 2. 미분류 그룹(id: `'unsorted'`)은 삭제·이름 변경할 수 없다. 배치(레인)는 다른 그룹처럼 자유롭게 옮길 수 있으므로, 미분류는 항상 인덱스(`groups[0]`)가 아니라 `UNSORTED_ID`로 찾는다.
 3. 새로 발견된 질문은 미분류로 들어간다. 이 삽입 로직은 `src/core/merge.ts`에 있으며 함부로 바꾸지 않는다.
+   단, 저장된 보드가 없는 대화는 자동으로 모으지 않는다(`needs-scan`). 사용자가 '전체 불러오기'를 눌러야 모으고, 새 대화에서 첫 질문을 보낸 경우만 바로 모은다(`controller.ts`의 `autoMerge`).
 4. `src/core/`는 순수하게 유지한다. DOM, 크롬 API, React를 import하지 않는다.
 5. 보드 UI는 Shadow DOM 안에서 렌더링되고 WXT가 `all: initial`로 초기화한다. CSS는 rem 대신 px만 쓴다. 포털·오버레이는 `document.body`가 아니라 Shadow root 안에 렌더링한다.
 
@@ -40,7 +41,7 @@ npm run build    # .output/chrome-mv3 에 빌드
 
 사이트별 질문 셀렉터·블록 ID·가상화 여부는 `README.md`의 "사이트 셀렉터" 표를 참고한다.
 
-- Claude·ChatGPT·Gemini 모두 가상화된다고 보고 같은 코드 경로로 처리한다(ChatGPT도 긴 대화에서 가상화됨, 스크롤 컨테이너 `.thread-scroll-container` / Gemini는 `infinite-scroller.chat-history`, 위로 가면 예전 턴을 더 불러옴). `virtualized` 플래그로 로직을 가르지 않는다.
+- Claude·ChatGPT·Gemini 모두 가상화된다고 보고 같은 코드 경로로 처리한다(ChatGPT도 긴 대화에서 가상화됨, 스크롤 컨테이너 `.thread-scroll-container` / Gemini는 `[data-chat-scrollport]`(예전 `infinite-scroller.chat-history`)). `virtualized` 플래그로 로직을 가르지 않는다.
 - 새 사이트를 추가할 때: `adapters/<site>.ts` + `index.ts` 등록 + `entrypoints/content/index.tsx`의 matches. 문자열만 다루는 파싱(대화 ID, 질문 텍스트)은 `<site>-parse.ts` 순수 함수로 빼서 `tests/adapters/`에서 테스트한다. 권한은 추가하지 않는다.
 - 질문·턴·스크롤 컨테이너는 **화면에 보이는 것만** 찾는다(`dom.ts`의 `allShown`/`firstShown`). ChatGPT는 전에 연 대화 화면을 숨긴 채 DOM에 남겨두므로 `document.querySelector`로 첫 요소를 집으면 숨겨진 다른 대화를 잡는다.
 - 위쪽 턴이 나중에 끼워지면 저장 위치(approxPos)가 낡는다. 전체 불러오기는 맨 위 로딩이 끝나면 `forgetPositions`로 위치를 '아래 어딘가'로 돌린 뒤 위→아래로 다시 채운다.
