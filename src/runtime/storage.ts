@@ -9,10 +9,22 @@ import {
 import { migrateWindow } from '../core/window';
 import { normalizeLanes } from '../core/lanes';
 import { parseSettings, type Settings } from '../core/settings';
+import { showToast } from './state';
 
 const WINDOW_KEY = 'window';
 const SETTINGS_KEY = 'settings';
 const SAVE_DELAY = 500;
+
+/** 확장이 업데이트·새로고침되면 이미 열려 있던 탭의 옛 스크립트는 storage를 잃는다. 그때는 새로고침을 안내하고 false */
+export function storageAlive(): boolean {
+  if (browser.storage?.local) return true;
+  showToast('Cubby가 업데이트됐어요. 페이지를 새로고침해야 저장돼요', 6000);
+  return false;
+}
+
+function write(key: string, value: unknown) {
+  if (storageAlive()) void browser.storage.local.set({ [key]: value });
+}
 
 export async function loadLayout(site: SiteId, conversationId: string): Promise<ConversationLayout> {
   const key = layoutKey(site, conversationId);
@@ -30,7 +42,7 @@ function saveDebounced(key: string, value: unknown) {
   if (prev) clearTimeout(prev.timer);
   const timer = setTimeout(() => {
     pending.delete(key);
-    void browser.storage.local.set({ [key]: value });
+    write(key, value);
   }, SAVE_DELAY);
   pending.set(key, { timer, value });
 }
@@ -39,7 +51,7 @@ function saveDebounced(key: string, value: unknown) {
 export function flushSaves() {
   for (const [key, { timer, value }] of pending) {
     clearTimeout(timer);
-    void browser.storage.local.set({ [key]: value });
+    write(key, value);
   }
   pending.clear();
 }
@@ -75,7 +87,7 @@ export function onSettingsChanged(cb: (settings: Settings) => void) {
     if (area === 'local' && SETTINGS_KEY in changes) cb(parseSettings(changes[SETTINGS_KEY]!.newValue));
   };
   browser.storage.onChanged.addListener(listener);
-  return () => browser.storage.onChanged.removeListener(listener);
+  return () => browser.storage?.onChanged.removeListener(listener);
 }
 
 /** 다른 탭에서 같은 대화 배치를 바꿨을 때 */
@@ -88,5 +100,5 @@ export function onLayoutChanged(cb: (key: string, value: ConversationLayout | un
     }
   };
   browser.storage.onChanged.addListener(listener);
-  return () => browser.storage.onChanged.removeListener(listener);
+  return () => browser.storage?.onChanged.removeListener(listener);
 }
