@@ -10,6 +10,8 @@ import {
   setBlockColor,
   setGroupColor,
   togglePin,
+  reorderByPos,
+  POS_UNKNOWN_BELOW,
 } from '../../src/core/layout-ops';
 
 const block = (id: string, order: number): BlockMeta => ({ id, order, preview: id, pinned: false });
@@ -178,5 +180,22 @@ describe('togglePin', () => {
   it('없는 id는 그대로', () => {
     const s = sample();
     expect(togglePin(s, 'nope', 5)).toBe(s);
+  });
+});
+
+describe('reorderByPos', () => {
+  it('본 블록의 order를 위치 순서로 바꿔 끼우고, 안 본 블록·그룹 배치는 그대로', () => {
+    const l = sample();
+    l.blocks.a = { ...l.blocks.a!, approxPos: 300 };
+    l.blocks.b = { ...l.blocks.b!, approxPos: 100 };
+    l.blocks.c = { ...l.blocks.c!, approxPos: POS_UNKNOWN_BELOW };
+    const before = l.groups;
+    const next = reorderByPos(l, ['a', 'b', 'c'], 9);
+    expect(next.blocks.b!.order).toBe(l.blocks.a!.order);
+    expect(next.blocks.a!.order).toBe(l.blocks.b!.order);
+    expect(next.blocks.c).toBe(l.blocks.c);
+    expect(next.blocks.d).toBe(l.blocks.d);
+    expect(next.groups).toBe(before);
+    expect(reorderByPos(next, ['a', 'b'])).toBe(next);
   });
 });

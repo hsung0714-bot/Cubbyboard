@@ -822,6 +822,15 @@
   .bn-scan-label {
     display: none;
   }
+  .bn-header {
+    gap: 3px;
+  }
+}
+/* 최소 폭에서도 닫기 버튼이 밀려나지 않게 '전체 불러오기'가 마지막으로 줄어든다 */
+.bn-scan-btn {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 /* 검색창을 열면 헤더가 훨씬 길어진다: 검색하는 동안만 제목·전체 불러오기를 숨김 */
 @container (max-width: 520px) {

@@ -61,8 +61,8 @@ tests/core/             vitest
 |---|---|---|---|---|---|
 | Claude | `[data-testid="user-message"]` | 조상의 `data-turn-key` | 있음 | 질문의 스크롤 조상 | `[data-turn-key]` |
 | ChatGPT | `[data-chatgpt-search-unit-key$=":user"]` (대체: `[data-conversation-role="user"]`) | `data-chatgpt-search-message-ids` | 긴 대화에서 있음 (짧은 대화는 전부 렌더링) | **보이는** `div.thread-scroll-container` (전에 연 대화 화면이 숨겨진 채 여러 개 남아 있음, 없으면 스크롤 조상) | `[data-chatgpt-search-unit-key]` (질문·답변) |
-| Gemini | `user-query` (텍스트: `.query-text-line`, `.cdk-visually-hidden` 제외 / 파일만: `user-query-file-preview [data-test-id="filename-label"]`) | 턴 `div.conversation-container`의 `id` (16자리 hex, 순번 id `#user-query-content-N`은 쓰지 않음) | 있음 (위로 가면 예전 턴을 더 불러옴) | `infinite-scroller.chat-history` | `.conversation-container` (질문+답변) |
+| Gemini | `[data-test-id="user-query"]` (텍스트: `[data-testid="user-prompt-content"]`) / 예전: `user-query` (`.query-text-line`, `.cdk-visually-hidden` 제외) | 질문을 감싼 턴 div의 `id` (16자리 hex, 예전 `.conversation-container` id와 같은 값) | 있음 | `[data-chat-scrollport]` / 예전: `infinite-scroller.chat-history` | 턴 div (질문+답변) |
 
 ChatGPT는 전에 열었던 대화 화면을 숨긴 채(크기 0) DOM에 남겨둔다. 질문·스크롤 컨테이너는 반드시 보이는 스레드 안에서만 찾는다(문서 전체에서 찾으면 다른 대화의 질문이 섞임). 모든 어댑터는 `dom.ts`의 `isShown`/`allShown`/`firstShown`으로 숨겨진 요소를 거른다.
 
-Gemini 대화 ID는 경로의 마지막 hex 세그먼트(`/app/<id>`, `/u/1/app/<id>`, `/gem/<gem>/<id>`). Angular 자동 생성 속성(`_ngcontent-*`, `ng-star-inserted`)은 셀렉터에 쓰지 않는다.
+Gemini 대화 ID는 경로의 마지막 hex 세그먼트(`/app/<id>`, `/u/1/app/<id>`, `/gem/<gem>/<id>`). 자동 생성 클래스·속성(예전 Angular `_ngcontent-*`, 지금 StyleX `x9f619` 등)은 셀렉터에 쓰지 않는다.

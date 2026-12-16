@@ -2,27 +2,33 @@ import type { SiteAdapter, RenderedQuestionEl } from './types';
 import { allShown, contentPos, findScrollParent, firstShown, outermost, turnRuns } from './dom';
 import { geminiConversationId, geminiQuestionText } from './gemini-parse';
 
-// 2026-12-01 조사 기준 (Angular 앱: _ngcontent-*, ng-star-inserted 같은 자동 생성 속성·클래스는 쓰지 않는다)
-// - 질문: user-query, 답변: model-response
-// - 턴: 질문의 부모 div.conversation-container (질문+답변). id(16자리 hex)가 새로고침 전후 같음 → 블록 ID
-//   #user-query-content-0 같은 순번 id는 수정·로딩에 따라 밀리므로 쓰지 않는다
-// - 질문 텍스트: .query-text-line들, 화면 낭독기용 .cdk-visually-hidden("말씀하신 내용")은 제외
-// - 첨부: user-query-file-preview [data-test-id="filename-label"]
-// - 스크롤: infinite-scroller.chat-history (위로 가면 예전 턴을 더 불러옴), 가상화 전제
-const QUESTION = 'user-query';
-const TURN = '.conversation-container';
+// 2026-12-16 조사 기준: React(StyleX 자동 클래스 x9f619 등)로 새로 바뀜. 자동 클래스는 쓰지 않는다
+// - 질문: section[data-test-id="user-query"], 텍스트: [data-testid="user-prompt-content"]
+// - 턴: 질문을 감싼 div의 id(16자리 hex) → 블록 ID. 예전 구조(.conversation-container의 id)와 같은 값이라 저장된 보드가 이어진다
+// - 스크롤: [data-chat-scrollport]
+// 예전 구조(2026-12-01, Angular)도 같이 지원: user-query / .query-text-line / infinite-scroller.chat-history
+const QUESTION = 'user-query, [data-test-id="user-query"]';
+const TURN_ID = /^[0-9a-f]{8,}$/i;
 const LINE = '.query-text-line';
+const PROMPT = '[data-testid="user-prompt-content"], .query-text';
 const HIDDEN = '.cdk-visually-hidden';
 const FILE_NAME = 'user-query-file-preview [data-test-id="filename-label"]';
-const SCROLLER = 'infinite-scroller.chat-history, [data-test-id="chat-history-container"]';
+const SCROLLER = '[data-chat-scrollport], infinite-scroller.chat-history, [data-test-id="chat-history-container"]';
 
-const texts = (els: Iterable<Element>) => [...els].map((el) => (el as HTMLElement).innerText ?? el.textContent ?? '');
+/** 질문을 감싼 턴(질문+답변): id가 hex인 가장 가까운 조상 */
+function turnOf(q: Element): HTMLElement | null {
+  for (let p = q.parentElement; p; p = p.parentElement) if (TURN_ID.test(p.id)) return p;
+  return null;
+}
+
+// 화면 밖(content-visibility: auto) 요소는 innerText가 비어 있을 수 있어 textContent로 대신한다
+const texts = (els: Iterable<Element>) => [...els].map((el) => (el as HTMLElement).innerText || el.textContent || '');
 
 function questionText(q: Element): string {
   const lines = q.querySelectorAll(LINE);
   // 줄 요소가 없으면 질문 전체에서 숨김 문구만 빼고 쓴다
   return geminiQuestionText({
-    lines: lines.length ? texts(lines) : [q.querySelector('.query-text')?.textContent ?? ''],
+    lines: texts(lines.length ? lines : q.querySelectorAll(PROMPT)),
     hidden: texts(q.querySelectorAll(lines.length ? `${LINE} ${HIDDEN}` : HIDDEN)),
     files: texts(q.querySelectorAll(FILE_NAME)),
   });
@@ -48,17 +54,16 @@ export const geminiAdapter: SiteAdapter = {
   },
 
   getRenderedQuestions() {
-    const turns = outermost(allShown<HTMLElement>(TURN));
-    if (turns.length === 0) return [];
+    const qs = allShown<HTMLElement>(QUESTION);
+    if (qs.length === 0) return [];
     const container = geminiAdapter.getScrollContainer();
     if (!container) return [];
-    const runs = turnRuns(turns);
+    const turnByQ = new Map(qs.map((q) => [q, turnOf(q)] as const));
+    const runs = turnRuns(outermost([...new Set(turnByQ.values())].filter((t): t is HTMLElement => !!t)));
     const out: RenderedQuestionEl[] = [];
-    for (const turn of turns) {
-      const q = turn.querySelector<HTMLElement>(QUESTION);
-      if (!q) continue;
-      if (!turn.id) {
-        if (import.meta.env.DEV && !warnedNoId) console.warn('[Cubby] Gemini 턴에 id가 없어 건너뜁니다', turn);
+    for (const [q, turn] of turnByQ) {
+      if (!turn) {
+        if (import.meta.env.DEV && !warnedNoId) console.warn('[Cubby] Gemini 턴에 id가 없어 건너뜁니다', q);
         warnedNoId = true;
         continue;
       }

@@ -6,6 +6,7 @@ export type BoardStatus =
   | 'unsupported' // 지원하지 않는 사이트
   | 'no-conversation' // 새 대화 화면 등 대화 ID가 없음
   | 'waiting' // 질문 요소를 기다리는 중
+  | 'needs-scan' // 저장된 보드가 없음 → 사용자가 '전체 불러오기'를 눌러야 모은다
   | 'ready'
   | 'not-found'; // 기다려도 질문을 못 찾음 → 구조 변경 의심
 

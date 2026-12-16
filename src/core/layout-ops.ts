@@ -140,3 +140,24 @@ export function forgetPositions(layout: ConversationLayout, now = Date.now()): C
   );
   return { ...layout, blocks, updatedAt: now };
 }
+
+/**
+ * 전체 불러오기를 끝까지 마친 뒤: 이번에 본 블록들의 대화 순서(order)를 새 위치값 순서로 바로잡는다.
+ * 예전 불러오기에서 틀어진 order(→ 번호·'사라짐' 오판·이동 실패)를 고친다. 쓰던 order 값만 서로 바꿔 끼우므로
+ * 안 본 블록과의 상대 위치는 유지되고, 그룹 안 배치(blockIds)는 건드리지 않는다.
+ */
+export function reorderByPos(layout: ConversationLayout, ids: Iterable<string>, now = Date.now()): ConversationLayout {
+  const seen = [...ids]
+    .map((id) => layout.blocks[id])
+    .filter((b): b is BlockMeta => !!b && b.approxPos !== undefined && b.approxPos !== POS_UNKNOWN_BELOW);
+  const orders = seen.map((b) => b.order).sort((a, b) => a - b);
+  const byPos = [...seen].sort((a, b) => a.approxPos! - b.approxPos!);
+  const blocks = { ...layout.blocks };
+  let changed = false;
+  byPos.forEach((b, i) => {
+    if (b.order === orders[i]) return;
+    blocks[b.id] = { ...b, order: orders[i]! };
+    changed = true;
+  });
+  return changed ? { ...layout, blocks, updatedAt: now } : layout;
+}
