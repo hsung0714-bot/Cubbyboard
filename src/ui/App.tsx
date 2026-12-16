@@ -229,7 +229,7 @@ function HeaderMenu({
               className="is-danger"
               onClick={() => {
                 setOpen(false);
-                if (confirm('이 대화의 보드를 초기화할까요?\n그룹·이름·색·핀이 모두 지워지고 질문을 다시 수집해요.')) {
+                if (confirm('이 대화의 보드를 초기화할까요?\n그룹·이름·색·핀이 모두 지워져요. 질문은 전체 불러오기로 다시 모을 수 있어요.')) {
                   controller.resetLayout();
                 }
               }}
