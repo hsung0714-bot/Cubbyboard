@@ -17,6 +17,7 @@ import {
   saveLayout,
   saveSettings,
   saveWindow,
+  storageAlive,
 } from './storage';
 import { watchTheme } from './theme';
 import { jumpTo, scrollSettled } from './jumper';
@@ -181,6 +182,7 @@ export function createController(ctx: ContentScriptContext): Controller {
 
     const token = ++loadToken;
     appStore.setState({ status: 'waiting', layout: null, renderedIds: [], spyId: null });
+    if (!storageAlive()) return;
     const layout = await loadLayout(adapter.site, id);
     if (token !== loadToken) return; // 그사이 다른 대화로 이동함
     autoMerge = Object.keys(layout.blocks).length > 0;
