@@ -9,7 +9,7 @@ import {
 import { migrateWindow } from '../core/window';
 import { normalizeLanes } from '../core/lanes';
 import { parseSettings, type Settings } from '../core/settings';
-import { showToast } from './state';
+import { currentMessages, showToast } from './state';
 
 const WINDOW_KEY = 'window';
 const SETTINGS_KEY = 'settings';
@@ -18,7 +18,7 @@ const SAVE_DELAY = 500;
 /** 확장이 업데이트·새로고침되면 이미 열려 있던 탭의 옛 스크립트는 storage를 잃는다. 그때는 새로고침을 안내하고 false */
 export function storageAlive(): boolean {
   if (browser.storage?.local) return true;
-  showToast('Cubby가 업데이트됐어요. 페이지를 새로고침해야 저장돼요', 6000);
+  showToast(currentMessages().toastUpdated, 6000);
   return false;
 }
 

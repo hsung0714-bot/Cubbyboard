@@ -4,12 +4,12 @@ import { useRef } from 'react';
 export function RenameInput({
   initial,
   onDone,
-  label = '그룹 이름',
+  label,
   className = 'bn-rename',
 }: {
   initial: string;
   onDone: (name: string | null) => void;
-  label?: string;
+  label: string;
   className?: string;
 }) {
   const done = useRef(false);

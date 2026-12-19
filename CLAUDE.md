@@ -24,6 +24,8 @@ WXT + React 19 + TypeScript + zustand + dnd-kit. 데이터는 `chrome.storage.lo
   창을 닫으면 런처(미니 보드: 마크 + 그룹별 막대 + 총 개수)가 남는다. 브랜드 마크는 `ui/brand/CubbyMark.tsx`(원본 `design/mark.svg`).
   브랜드 주황은 마크·개수 배지에만 쓰고, 버튼·강조 등 조작 색은 `--bn-accent`(파랑)를 쓴다.
   그룹 배치의 원본은 `layout.lanes`(레인 왼→오, 레인 안 그룹 위→아래)이고 `groups` 순서는 항상 그 펼친 순서(`core/lanes.ts`의 `normalizeLanes`). 그룹 제목 드래그(위아래 쌓기·새 레인, 자리 계산은 `ui/board/lane-drop.ts`) 또는 그룹 ⋯ 메뉴로 옮긴다. 그룹 색(`Group.color`)은 열 띠·배경, 접힘 칩, 런처 막대에 쓰인다.
+  언어(`Settings.language`: auto/ko/en)도 `settings` 키에 전역 저장. 화면 문구는 코드에 직접 쓰지 않고 `core/i18n.ts`의 ko·en 양쪽에 넣어 React에서는 `useMessages()`, runtime에서는 `currentMessages()`로 읽는다.
+  미분류 이름은 저장값(`'미분류'`)을 바꾸지 않고 `groupLabel()`로 보여줄 때만 번역한다.
 - `entrypoints/`: WXT 진입점. `content/style.css`가 보드 스타일.
 
 ## 개발 명령어

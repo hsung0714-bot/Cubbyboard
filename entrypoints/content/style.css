@@ -550,6 +550,7 @@
   flex: 1;
   padding: 4px 6px;
   text-align: center;
+  white-space: nowrap;
   color: var(--bn-text-2);
 }
 .bn-menu .bn-menu-seg button.is-active {
@@ -861,8 +862,9 @@
 }
 
 
-/* 접힌 창에서도 헤더 메뉴가 잘리지 않게 */
-.bn-window.is-collapsed {
+/* 접힌 창이나 낮은 창에서도 헤더 메뉴가 잘리지 않게 */
+.bn-window.is-collapsed,
+.bn-window:has(.bn-header .bn-menu) {
   overflow: visible;
 }
 

@@ -6,7 +6,7 @@
 - 확장 이름·짧은 설명은 패키지 안 `public/_locales/{ko,en}/messages.json`에서 오고, 스토어 요약으로 쓰인다(132자 이내).
   문구를 바꾸려면 그 파일을 고치고 새 버전으로 다시 올려야 한다.
 - 언어: 기본 언어(default_locale)는 영어, 한국어 번역 포함. 대시보드의 스토어 등록정보에서 언어별로 자세한 설명을 따로 넣는다.
-- ⚠️ 보드 화면(UI) 글자는 아직 한국어만 있다. 영어 설명에 그 점을 적어 두었다.
+- 보드 화면(UI)은 한국어·영어를 지원한다. 브라우저 언어를 따르고, 보드 메뉴에서 직접 고를 수도 있다.
 
 ---
 
@@ -48,6 +48,7 @@ Cubby는 내가 한 질문을 블록으로 모아서, 대화 옆에 작은 보�
 • 떠 있는 창 — 위치와 크기를 자유롭게 바꾸고, 화면 맨 위로 끌어 올려 붙이거나 접을 수 있어요
 • 긴 대화도 OK — "전체 불러오기"로 위쪽에 숨어 있던 질문까지 한 번에 모아요
 • 다크 모드 — 사이트의 밝은/어두운 테마를 자동으로 따라가요
+• 한국어·영어 — 브라우저 언어를 따르고, 보드 메뉴에서 바꿀 수도 있어요
 • 단축키 — Alt+B로 보드를 열고 닫아요
 
 ■ 지원 사이트
@@ -73,7 +74,7 @@ Cubby collects your questions as blocks and shows them on a small board right ne
 Sort the blocks however you like. Make groups such as "Design", "Bugs" or "Read later", drag blocks in, and you're done. Click a block to jump straight to that question.
 
 ■ What you can do
-• Collect your questions — in an existing chat, click "Load all" (전체 불러오기) once. After that, new questions land in "Unsorted" (미분류) automatically, and your arrangement is never reshuffled
+• Collect your questions — in an existing chat, click "Load all" once. After that, new questions land in "Unsorted" automatically, and your arrangement is never reshuffled
 • Groups — create groups, name and color them, and drag blocks and groups into any order
 • Click to jump — clicking a block scrolls to that question and briefly highlights it
 • Make blocks your own — rename, color-tag and pin blocks
@@ -82,14 +83,13 @@ Sort the blocks however you like. Make groups such as "Design", "Bugs" or "Read 
 • Floating window — move and resize it freely, drag it to the top of the screen to dock it, or collapse it
 • Long chats too — "load all" gathers questions that the site hasn't rendered yet
 • Dark mode — follows the site's light or dark theme
+• English and Korean — follows your browser language, or pick one in the board menu
 • Shortcut — Alt+B opens and closes the board
 
 ■ Works on
 • Claude (claude.ai)
 • ChatGPT (chatgpt.com)
 • Gemini (gemini.google.com)
-
-Note: the board's interface is currently in Korean. English is on the way.
 
 ■ Your data stays in your browser
 Question previews and board layouts are stored only in your browser (chrome.storage.local) and never sent anywhere. No server, no analytics, no ads. (Only a bug report you write and submit yourself is sent to the developer.)
@@ -121,9 +121,9 @@ https://github.com/hsung0714-bot/Cubbyboard
 
 **`storage`**
 
-> 한국어: 대화별 보드 배치(질문 미리보기, 메시지 ID, 사용자가 만든 그룹·블록 이름·색·핀)와 보드 창의 위치·크기·테마 설정을 chrome.storage.local에 저장해, 페이지를 새로 열어도 사용자가 정리한 배치를 유지하기 위해 사용합니다. 저장한 데이터는 외부로 전송하지 않습니다.
+> 한국어: 대화별 보드 배치(질문 미리보기, 메시지 ID, 사용자가 만든 그룹·블록 이름·색·핀)와 보드 창의 위치·크기·테마·언어 설정을 chrome.storage.local에 저장해, 페이지를 새로 열어도 사용자가 정리한 배치를 유지하기 위해 사용합니다. 저장한 데이터는 외부로 전송하지 않습니다.
 >
-> English: Saves each conversation's board (question previews, message IDs, and the groups, block titles, colors and pins the user sets) and the board window's position, size and theme setting in chrome.storage.local, so the user's arrangement is kept when the page is reopened. The data is never sent off the device.
+> English: Saves each conversation's board (question previews, message IDs, and the groups, block titles, colors and pins the user sets) and the board window's position, size, theme and language settings in chrome.storage.local, so the user's arrangement is kept when the page is reopened. The data is never sent off the device.
 
 **호스트 권한: `https://claude.ai/*`, `https://chatgpt.com/*`, `https://gemini.google.com/*`** (content script)
 
