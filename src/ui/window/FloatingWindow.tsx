@@ -3,6 +3,7 @@ import type { WindowMode, WindowState } from '../../core/model';
 import { EDGES, resizeRect, type Edge } from './resize';
 import { EDGE, MIN_H, MIN_W, dockPx, fitRect, rectFor, toRatio, type Rect } from '../../core/window';
 import { CubbyMark } from '../brand/CubbyMark';
+import { useMessages } from '../useMessages';
 
 const DOCK_ZONE = 16; // 창 위쪽이 화면 상단 이만큼 안으로 들어오면 도킹
 const UNDOCK_PX = 40; // 도킹 띠를 이만큼 끌어내리면 떠 있는 창으로
@@ -22,6 +23,7 @@ const fit = (r: Rect) => fitRect(r, window.innerWidth, window.innerHeight);
 const clampDock = (h: number) => dockPx(h / window.innerHeight, window.innerHeight);
 
 export function FloatingWindow({ state, count, onChange, onClose, actions, children }: Props) {
+  const m = useMessages();
   // 저장은 화면 대비 비율. 그릴 때와 브라우저 크기가 바뀔 때 지금 화면 px로 다시 계산한다
   const [vp, setVp] = useState(viewport);
   // 드래그 중엔 로컬 상태(px)만 바꾸고, 손을 뗄 때 그 시점 비율로 한 번 저장한다
@@ -124,11 +126,11 @@ export function FloatingWindow({ state, count, onChange, onClose, actions, child
 
   return (
     // tabIndex: 보드 빈 곳을 눌러도 포커스가 보드에 머물러 단축키(/)가 동작하게
-    <div className={cls} style={style} role="dialog" aria-label="Cubby 보드" tabIndex={-1}>
+    <div className={cls} style={style} role="dialog" aria-label={m.boardLabel} tabIndex={-1}>
       <div
         className="bn-header"
         onPointerDown={(e) => startPointer(e, 'move')}
-        title={docked ? '아래로 끌어내리면 떠 있는 창으로' : '화면 맨 위로 끌어 올리면 위쪽에 붙어요'}
+        title={docked ? m.undockHint : m.dockHint}
       >
         <CubbyMark size={18} />
         <span className="bn-title">Cubby</span>
@@ -138,9 +140,9 @@ export function FloatingWindow({ state, count, onChange, onClose, actions, child
         <button
           className="bn-icon-btn"
           onClick={() => onChange({ collapsed: !collapsed })}
-          aria-label={collapsed ? '펼치기' : '접기'}
+          aria-label={collapsed ? m.expand : m.collapse}
           aria-expanded={!collapsed}
-          title={collapsed ? '펼치기' : '접기'}
+          title={collapsed ? m.expand : m.collapse}
         >
           <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
             <path
@@ -153,7 +155,7 @@ export function FloatingWindow({ state, count, onChange, onClose, actions, child
             />
           </svg>
         </button>
-        <button className="bn-icon-btn" onClick={onClose} aria-label="닫기 (Alt+B로 다시 열기)" title="닫기 (Alt+B)">
+        <button className="bn-icon-btn" onClick={onClose} aria-label={m.closeLabel} title={m.closeTitle}>
           <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
             <path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
           </svg>

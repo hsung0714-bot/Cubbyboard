@@ -5,8 +5,8 @@ import { mergeRuns, splitRuns } from '../core/merge';
 import { createLayout, layoutKey, type ConversationLayout, type WindowState } from '../core/model';
 import { decideSync } from '../core/switch';
 import { forgetPositions, reorderByPos } from '../core/layout-ops';
-import { appStore, showToast } from './state';
-import type { Theme } from '../core/settings';
+import { appStore, currentMessages, showToast } from './state';
+import type { Settings } from '../core/settings';
 import {
   flushSaves,
   loadLayout,
@@ -38,7 +38,7 @@ export interface Controller {
   start(): Promise<void>;
   jump(blockId: string): Promise<void>;
   setWindow(patch: Partial<WindowState>): void;
-  setTheme(theme: Theme): void;
+  setSettings(patch: Partial<Settings>): void;
   toggleWindow(): void;
   /** UI는 이것만 통해 배치를 바꾼다 (상태 반영 + 저장) */
   updateLayout(fn: (layout: ConversationLayout) => ConversationLayout): void;
@@ -200,7 +200,7 @@ export function createController(ctx: ContentScriptContext): Controller {
   const api: Controller = {
     async start() {
       const [win, settings] = await Promise.all([loadWindow(), loadSettings()]);
-      appStore.setState({ site: adapter?.site ?? null, window: win, theme: settings.theme });
+      appStore.setState({ site: adapter?.site ?? null, window: win, ...settings });
       if (!adapter) {
         appStore.setState({ status: 'unsupported' });
         return;
@@ -208,7 +208,7 @@ export function createController(ctx: ContentScriptContext): Controller {
 
       const stopTheme = watchTheme((dark) => appStore.setState({ dark }));
       ctx.onInvalidated(stopTheme);
-      ctx.onInvalidated(onSettingsChanged((s) => appStore.setState({ theme: s.theme })));
+      ctx.onInvalidated(onSettingsChanged((s) => appStore.setState(s)));
 
       // 새 질문, 스트리밍, 가상화로 인한 렌더링 변화 전부 여기로 들어온다
       observer = new MutationObserver(scheduleSync);
@@ -286,9 +286,9 @@ export function createController(ctx: ContentScriptContext): Controller {
         if (layout && block) {
           setLayout({ ...layout, blocks: { ...layout.blocks, [blockId]: { ...block, missing: true } }, updatedAt: Date.now() }, true);
         }
-        showToast('이 질문은 대화에서 사라진 것 같아요 (수정·재생성 등)');
+        showToast(currentMessages().toastGone);
       } else if (result === 'timeout') {
-        showToast('질문을 찾지 못했어요. 대화를 조금 스크롤한 뒤 다시 눌러보세요');
+        showToast(currentMessages().toastJumpTimeout);
       }
     },
 
@@ -298,9 +298,10 @@ export function createController(ctx: ContentScriptContext): Controller {
       saveWindow(next);
     },
 
-    setTheme(theme) {
-      appStore.setState({ theme });
-      saveSettings({ theme });
+    setSettings(patch) {
+      appStore.setState(patch);
+      const { theme, language } = appStore.getState();
+      saveSettings({ theme, language });
     },
 
     toggleWindow() {
@@ -336,7 +337,7 @@ export function createController(ctx: ContentScriptContext): Controller {
         if (signal.cancelled) return;
         // 아무것도 못 봤으면 화면 구조 문제일 수 있으니 전부 missing으로 만들지 않는다
         if (!completed || seen.size === 0) {
-          showToast('전체 불러오기를 끝내지 못했어요');
+          showToast(currentMessages().toastScanFailed);
           return;
         }
         api.updateLayout((l) => {
@@ -344,7 +345,7 @@ export function createController(ctx: ContentScriptContext): Controller {
           for (const b of Object.values(blocks)) if (!seen.has(b.id) && !b.missing) blocks[b.id] = { ...b, missing: true };
           return reorderByPos({ ...l, blocks, lastFullScanAt: Date.now(), updatedAt: Date.now() }, seen);
         });
-        showToast(`질문 ${seen.size}개를 모두 불러왔어요`);
+        showToast(currentMessages().toastScanDone(seen.size));
       } finally {
         holdSync = false;
         if (signal === scanSignal) appStore.setState({ scanProgress: null });
@@ -363,7 +364,7 @@ export function createController(ctx: ContentScriptContext): Controller {
       setLayout(createLayout(layout.site, layout.conversationId, Date.now()), true);
       autoMerge = false;
       sync();
-      showToast('보드를 초기화했어요. 전체 불러오기로 다시 모을 수 있어요');
+      showToast(currentMessages().toastReset);
     },
   };
 

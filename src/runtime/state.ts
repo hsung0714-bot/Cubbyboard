@@ -1,5 +1,6 @@
 import { createStore } from 'zustand/vanilla';
-import { DEFAULT_SETTINGS, type Theme } from '../core/settings';
+import { messagesFor, type Messages } from '../core/i18n';
+import { DEFAULT_SETTINGS, type Language, type Theme } from '../core/settings';
 import { DEFAULT_WINDOW, type ConversationLayout, type SiteId, type WindowState } from '../core/model';
 
 export type BoardStatus =
@@ -20,6 +21,7 @@ export interface AppState {
   /** 사이트가 다크 모드인지 (theme이 auto일 때 씀) */
   dark: boolean;
   theme: Theme;
+  language: Language;
   jumpingId: string | null;
   /** 스크롤 스파이: 채팅 화면 중앙에 가장 가까운 질문 */
   spyId: string | null;
@@ -35,12 +37,16 @@ export const appStore = createStore<AppState>(() => ({
   renderedIds: [],
   window: DEFAULT_WINDOW,
   dark: false,
-  theme: DEFAULT_SETTINGS.theme,
+  ...DEFAULT_SETTINGS,
   jumpingId: null,
   spyId: null,
   toast: null,
   scanProgress: null,
 }));
+
+/** 지금 언어의 문구 (React에서는 useMessages) */
+export const currentMessages = (s: AppState = appStore.getState()): Messages =>
+  messagesFor(s.language, navigator.language);
 
 let toastTimer: ReturnType<typeof setTimeout> | undefined;
 export function showToast(message: string, ms = 2400) {

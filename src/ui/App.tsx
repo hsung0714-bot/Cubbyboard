@@ -4,14 +4,17 @@ import { appStore } from '../runtime/state';
 import type { Controller } from '../runtime/controller';
 import { searchBlocks } from '../core/query';
 import type { ConversationLayout } from '../core/model';
-import { THEMES, resolveTheme, type Theme } from '../core/settings';
+import { LANGUAGES, THEMES, resolveTheme, type Language } from '../core/settings';
+import { groupLabel } from '../core/i18n';
 import { FloatingWindow } from './window/FloatingWindow';
 import { Board } from './board/Board';
 import { ReportForm } from './ReportForm';
 import { CubbyMark } from './brand/CubbyMark';
 import { useOutsideClose } from './useOutsideClose';
+import { useMessages } from './useMessages';
 
 export function App({ controller }: { controller: Controller }) {
+  const m = useMessages();
   const status = useStore(appStore, (s) => s.status);
   const dark = useStore(appStore, (s) => s.dark);
   const theme = useStore(appStore, (s) => s.theme);
@@ -49,7 +52,7 @@ export function App({ controller }: { controller: Controller }) {
 
   const search =
     query === null ? (
-      <button className="bn-icon-btn" onClick={openSearch} aria-label="검색 (/)" title="검색 (/)">
+      <button className="bn-icon-btn" onClick={openSearch} aria-label={m.search} title={m.search}>
         <svg width="13" height="13" viewBox="0 0 13 13" aria-hidden="true">
           <circle cx="5.5" cy="5.5" r="4" stroke="currentColor" strokeWidth="1.5" fill="none" />
           <path d="M8.5 8.5l3 3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
@@ -61,8 +64,8 @@ export function App({ controller }: { controller: Controller }) {
           className="bn-search-input"
           value={query}
           autoFocus
-          placeholder="블록 검색"
-          aria-label="블록 검색"
+          placeholder={m.searchBlocks}
+          aria-label={m.searchBlocks}
           onChange={(e) => {
             cursor.current = -1;
             setQuery(e.target.value);
@@ -72,8 +75,8 @@ export function App({ controller }: { controller: Controller }) {
             else if (e.key === 'Escape') setQuery(null);
           }}
         />
-        {query.trim() && <span className="bn-search-count">{matches.length}개</span>}
-        <button className="bn-icon-btn" onClick={() => setQuery(null)} aria-label="검색 닫기" title="검색 닫기 (Esc)">
+        {query.trim() && <span className="bn-search-count">{m.searchCount(matches.length)}</span>}
+        <button className="bn-icon-btn" onClick={() => setQuery(null)} aria-label={m.closeSearch} title={m.closeSearchTitle}>
           <svg width="10" height="10" viewBox="0 0 12 12" aria-hidden="true">
             <path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
           </svg>
@@ -84,6 +87,7 @@ export function App({ controller }: { controller: Controller }) {
   return (
     <div
       className="bn-root"
+      lang={m.lang}
       data-theme={resolveTheme(theme, dark)}
       onKeyDown={(e) => {
         // 보드에 포커스가 있을 때만 들어온다(Shadow DOM 밖 키 입력은 여기 안 옴)
@@ -109,24 +113,24 @@ export function App({ controller }: { controller: Controller }) {
                     <button
                       className="bn-text-btn bn-scan-btn"
                       onClick={() => void controller.scanAll()}
-                      title="대화를 끝까지 훑어 모든 질문을 불러와요"
+                      title={m.loadAllTitle}
                     >
-                      전체 불러오기
+                      {m.loadAll}
                     </button>
                   ) : (
                     <>
                       <span className="bn-scan-progress" role="status">
-                        <span className="bn-scan-label">불러오는 중 </span>
+                        <span className="bn-scan-label">{m.loading} </span>
                         {Math.round(scanProgress * 100)}%
                       </span>
                       <button className="bn-text-btn" onClick={controller.cancelScan}>
-                        취소
+                        {m.cancel}
                       </button>
                     </>
                   )}
                 </>
               )}
-              <HeaderMenu controller={controller} ready={ready} theme={theme} onReport={() => setReporting(true)} />
+              <HeaderMenu controller={controller} ready={ready} onReport={() => setReporting(true)} />
             </>
           }
         >
@@ -158,8 +162,8 @@ export function App({ controller }: { controller: Controller }) {
         <button
           className="bn-launcher"
           onClick={() => controller.setWindow({ open: true })}
-          title="Cubby 열기 (Alt+B)"
-          aria-label={`Cubby 열기, 질문 ${count}개`}
+          title={m.openTitle}
+          aria-label={m.openLabel(count)}
         >
           <CubbyMark size={22} />
           {layout && <LauncherBars layout={layout} />}
@@ -170,19 +174,21 @@ export function App({ controller }: { controller: Controller }) {
   );
 }
 
-const THEME_LABEL: Record<Theme, string> = { auto: '자동', light: '라이트', dark: '다크' };
+/** 언어 이름은 지금 언어와 상관없이 그 언어로 적어, 모르는 언어로 바뀌어도 찾아 돌아올 수 있게 한다 */
+const LANGUAGE_NAME: Record<Exclude<Language, 'auto'>, string> = { ko: '한국어', en: 'English' };
 
 function HeaderMenu({
   controller,
   ready,
-  theme,
   onReport,
 }: {
   controller: Controller;
   ready: boolean;
-  theme: Theme;
   onReport: () => void;
 }) {
+  const m = useMessages();
+  const theme = useStore(appStore, (s) => s.theme);
+  const language = useStore(appStore, (s) => s.language);
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useOutsideClose(ref, open, () => setOpen(false));
@@ -191,7 +197,7 @@ function HeaderMenu({
       <button
         className="bn-icon-btn bn-menu-btn"
         onClick={() => setOpen((o) => !o)}
-        aria-label="보드 메뉴"
+        aria-label={m.boardMenu}
         aria-haspopup="menu"
         aria-expanded={open}
       >
@@ -199,17 +205,32 @@ function HeaderMenu({
       </button>
       {open && (
         <div className="bn-menu" role="menu">
-          <div className="bn-menu-label">테마</div>
-          <div className="bn-menu-seg" role="group" aria-label="테마">
+          <div className="bn-menu-label">{m.theme}</div>
+          <div className="bn-menu-seg" role="group" aria-label={m.theme}>
             {THEMES.map((t) => (
               <button
                 key={t}
                 role="menuitemradio"
                 aria-checked={theme === t}
                 className={theme === t ? 'is-active' : undefined}
-                onClick={() => controller.setTheme(t)}
+                onClick={() => controller.setSettings({ theme: t })}
               >
-                {THEME_LABEL[t]}
+                {m.themes[t]}
+              </button>
+            ))}
+          </div>
+          <div className="bn-menu-label">{m.language}</div>
+          <div className="bn-menu-seg" role="group" aria-label={m.language}>
+            {LANGUAGES.map((l) => (
+              <button
+                key={l}
+                role="menuitemradio"
+                aria-checked={language === l}
+                lang={l === 'auto' ? undefined : l}
+                className={language === l ? 'is-active' : undefined}
+                onClick={() => controller.setSettings({ language: l })}
+              >
+                {l === 'auto' ? m.languageAuto : LANGUAGE_NAME[l]}
               </button>
             ))}
           </div>
@@ -221,7 +242,7 @@ function HeaderMenu({
               onReport();
             }}
           >
-            버그 제보
+            {m.reportBug}
           </button>
           {ready && (
             <button
@@ -229,12 +250,12 @@ function HeaderMenu({
               className="is-danger"
               onClick={() => {
                 setOpen(false);
-                if (confirm('이 대화의 보드를 초기화할까요?\n그룹·이름·색·핀이 모두 지워져요. 질문은 전체 불러오기로 다시 모을 수 있어요.')) {
+                if (confirm(m.resetConfirm)) {
                   controller.resetLayout();
                 }
               }}
             >
-              이 대화 보드 초기화
+              {m.resetBoard}
             </button>
           )}
         </div>
@@ -264,6 +285,7 @@ function LauncherBars({ layout }: { layout: ConversationLayout }) {
 
 /** 접힌 창: 그룹 칩을 누르면 펼치면서 그 그룹으로 보드를 스크롤 */
 function GroupChips({ layout, onPick }: { layout: ConversationLayout; onPick: (groupId: string) => void }) {
+  const m = useMessages();
   return (
     <div className="bn-group-chips">
       {layout.groups.map((g) => (
@@ -274,7 +296,7 @@ function GroupChips({ layout, onPick }: { layout: ConversationLayout; onPick: (g
           onClick={() => onPick(g.id)}
         >
           {g.color && <span className="bn-dot" />}
-          <span className="bn-chip-title">{g.name}</span>
+          <span className="bn-chip-title">{groupLabel(g, m)}</span>
           <span className="bn-num">{g.blockIds.length}</span>
         </button>
       ))}
@@ -287,12 +309,12 @@ type BodyProps = { status: string; controller: Controller; onReport: () => void 
   'controller'
 >;
 
-const NEW_CHAT_TEXT = '질문을 보내면 블록이 생겨요. 블록이 나타나지 않으면 새로고침해 주세요.';
 /** 대화 주소는 생겼는데 이만큼 지나도 블록이 없으면 새로고침 안내 */
 const WAITING_HINT_MS = 4000;
 const reload = () => location.reload();
 
 function Body({ status, controller, onReport, ...boardProps }: BodyProps) {
+  const m = useMessages();
   const [waitedLong, setWaitedLong] = useState(false);
   useEffect(() => {
     setWaitedLong(false);
@@ -303,28 +325,28 @@ function Body({ status, controller, onReport, ...boardProps }: BodyProps) {
 
   switch (status) {
     case 'no-conversation':
-      return <Empty title="새 대화" text={NEW_CHAT_TEXT} button={{ label: '새로고침', onClick: reload }} />;
+      return <Empty title={m.newChat} text={m.newChatText} button={{ label: m.refresh, onClick: reload }} />;
     case 'waiting':
       return waitedLong ? (
-        <Empty title="블록을 기다리는 중…" text={NEW_CHAT_TEXT} button={{ label: '새로고침', onClick: reload }} />
+        <Empty title={m.waitingLong} text={m.newChatText} button={{ label: m.refresh, onClick: reload }} />
       ) : (
-        <Empty title="질문을 찾는 중…" text="대화가 로딩되면 블록이 나타나요." />
+        <Empty title={m.waiting} text={m.waitingText} />
       );
     case 'needs-scan':
       return (
         <Empty
-          title="아직 불러온 질문이 없어요"
-          text="전체 불러오기를 누르면 이 대화의 질문을 모두 블록으로 모아요."
-          button={{ label: '전체 불러오기', onClick: () => void controller.scanAll(), primary: true }}
+          title={m.needsScan}
+          text={m.needsScanText}
+          button={{ label: m.loadAll, onClick: () => void controller.scanAll(), primary: true }}
         />
       );
     case 'not-found':
       return (
         <Empty
-          title="질문을 찾지 못했어요"
-          text="새로고침해도 그대로면 사이트 구조가 바뀐 것 같아요. 알려주시면 빠르게 고칠게요."
-          button={{ label: '새로고침', onClick: reload }}
-          action={{ label: '제보하기', onClick: onReport }}
+          title={m.notFound}
+          text={m.notFoundText}
+          button={{ label: m.refresh, onClick: reload }}
+          action={{ label: m.report, onClick: onReport }}
         />
       );
     default:

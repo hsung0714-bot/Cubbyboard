@@ -15,6 +15,7 @@ import {
   type Over,
 } from '@dnd-kit/core';
 import { appStore } from '../../runtime/state';
+import { useMessages } from '../useMessages';
 import type { Controller } from '../../runtime/controller';
 import { displayNumbers } from '../../core/order';
 import { UNSORTED_ID, type ConversationLayout } from '../../core/model';
@@ -92,6 +93,7 @@ interface Props {
 }
 
 export function Board({ controller, matches, focusGroup, onFocusGroupDone }: Props) {
+  const m = useMessages();
   const layout = useStore(appStore, (s) => s.layout);
   const renderedIds = useStore(appStore, (s) => s.renderedIds);
   const jumpingId = useStore(appStore, (s) => s.jumpingId);
@@ -200,7 +202,7 @@ export function Board({ controller, matches, focusGroup, onFocusGroupDone }: Pro
 
   function addGroup() {
     const id = `g-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
-    update((l) => createGroup(l, '새 그룹', id));
+    update((l) => createGroup(l, m.newGroup, id));
     setEditingId(id);
   }
 
@@ -224,8 +226,8 @@ export function Board({ controller, matches, focusGroup, onFocusGroupDone }: Pro
       }}
     >
       {pinned.length > 0 && (
-        <div className="bn-pinned" aria-label="고정됨">
-          <span className="bn-pinned-label">고정됨</span>
+        <div className="bn-pinned" aria-label={m.pinned}>
+          <span className="bn-pinned-label">{m.pinned}</span>
           {pinned.map((id) => {
             const b = shown.blocks[id]!;
             return (
@@ -239,7 +241,7 @@ export function Board({ controller, matches, focusGroup, onFocusGroupDone }: Pro
               >
                 <span className="bn-dot" />
                 {numbers.get(id) && <span className="bn-num">{numbers.get(id)}</span>}
-                <span className="bn-chip-title">{b.customTitle || b.preview || '(빈 질문)'}</span>
+                <span className="bn-chip-title">{b.customTitle || b.preview || m.emptyQuestion}</span>
               </button>
             );
           })}
@@ -285,7 +287,7 @@ export function Board({ controller, matches, focusGroup, onFocusGroupDone }: Pro
             </div>
           ))}
           <button className="bn-column bn-add-column" onClick={addGroup}>
-            + 새 그룹
+            + {m.newGroup}
           </button>
           {drop && (
             <div

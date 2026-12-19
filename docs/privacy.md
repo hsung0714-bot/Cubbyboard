@@ -4,7 +4,7 @@ title: Cubby 개인정보처리방침 / Privacy Policy
 
 # Cubby 개인정보처리방침 / Privacy Policy
 
-시행일 / Effective date: 2026-12-16
+시행일 / Effective date: 2026-12-19
 
 [한국어](#한국어) · [English](#english)
 
@@ -20,7 +20,7 @@ Cubby(이하 "확장 프로그램")는 AI 채팅 화면의 질문을 블록으�
 
 - 대화별 보드 배치: 사이트 이름, 대화 ID, 메시지 ID, 질문의 순서와 대략적인 위치, 그룹 이름·색·순서, 블록 순서, 핀·색·직접 바꾼 블록 이름, 마지막으로 바뀌거나 전체를 불러온 시각
 - 질문 미리보기: 사용자가 보낸 질문의 앞부분(최대 120자)
-- 보드 창 설정: 위치, 크기, 열림·접힘·도킹 상태, 테마
+- 보드 창 설정: 위치, 크기, 열림·접힘·도킹 상태, 테마, 언어
 
 확장 프로그램은 계정 정보(이름, 이메일 등), AI의 답변 내용, 다른 웹사이트의 방문 기록을 수집하지 않습니다. 이메일 주소는 사용자가 버그 제보에 직접 적은 경우에만 받습니다(3번).
 
@@ -68,7 +68,7 @@ On chat pages, the extension reads the text of the questions you sent (for a Gem
 
 - Board layout for each conversation: site name, conversation ID, message IDs, the order and approximate position of questions, group names, colors and order, block order, pins, colors and renamed block titles, and when the board last changed or was last fully loaded
 - Question previews: the first part (up to 120 characters) of questions you sent
-- Board window settings: position, size, open, collapsed or docked state, theme
+- Board window settings: position, size, open, collapsed or docked state, theme, language
 
 The extension does not collect account details (such as your name or email), the AI's answers, or your browsing history on other websites. It receives an email address only if you type one into a bug report (section 3).
 
@@ -80,7 +80,7 @@ The stored information is used only to draw your board again, to search blocks, 
 
 The extension has no server of its own. Stored information never leaves your device, and it is never sold or shared with third parties. The extension uses no analytics and no ads.
 
-The only external transfer is a bug report. "버그 제보" or "제보하기" (Report a bug) opens an empty form inside the board. Only when you click "제출하기" (Submit) is the following sent to the developer's email through the form service [Web3Forms](https://web3forms.com/privacy):
+The only external transfer is a bug report. "Report a bug" or "Report it" opens an empty form inside the board. Only when you click "Submit" is the following sent to the developer's email through the form service [Web3Forms](https://web3forms.com/privacy):
 
 - What you typed: a description of the problem, steps to reproduce it, whether reloading fixes it, and an optional reply-to email
 - The site name, the extension version, and your browser information (User-Agent)
@@ -93,7 +93,7 @@ The extension runs only on claude.ai, chatgpt.com and gemini.google.com.
 
 ### 5. Deleting your data
 
-- "이 대화 보드 초기화" (Reset this board) in the board menu deletes the board for one conversation. Questions are collected again only after you click "전체 불러오기" (Load all).
+- "Reset this chat's board" in the board menu deletes the board for one conversation. Questions are collected again only after you click "Load all".
 - Uninstalling the extension deletes all information stored in your browser.
 
 ### 6. Changes

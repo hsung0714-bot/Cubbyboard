@@ -7,6 +7,8 @@ import { BlockCard, type BlockActions } from './BlockCard';
 import { useOutsideClose } from '../useOutsideClose';
 import { RenameInput } from '../RenameInput';
 import { ColorSwatches } from '../ColorSwatches';
+import { useMessages } from '../useMessages';
+import { groupLabel } from '../../core/i18n';
 import type { GroupMove } from '../../core/lanes';
 
 export const colId = (groupId: string) => `col:${groupId}`;
@@ -93,6 +95,7 @@ export function Column({ group, view, editing, onEdit, onRename, onSort, onDelet
 
 /** 드래그 미리보기(DragOverlay)에서도 쓰는 열 본문 */
 export function ColumnBody({ group, view, sortable = true }: { group: Group; view: BlockView; sortable?: boolean }) {
+  const m = useMessages();
   const cards = group.blockIds.map((id) => {
     if (!view.blocks[id]) return null;
     return sortable ? (
@@ -110,7 +113,7 @@ export function ColumnBody({ group, view, sortable = true }: { group: Group; vie
 
   return (
     <div className="bn-column-body">
-      {group.blockIds.length === 0 && <div className="bn-column-empty">비어 있어요</div>}
+      {group.blockIds.length === 0 && <div className="bn-column-empty">{m.groupEmpty}</div>}
       {sortable ? (
         <SortableContext items={group.blockIds} strategy={verticalListSortingStrategy}>
           {cards}
@@ -142,13 +145,7 @@ function SortableBlock({
   );
 }
 
-const MOVE_ITEMS: [GroupMove, string][] = [
-  ['up', '↑ 위로'],
-  ['down', '↓ 아래로'],
-  ['left', '← 왼쪽 레인으로'],
-  ['right', '오른쪽 레인으로 →'],
-  ['split', '새 레인으로 분리'],
-];
+const MOVE_ITEMS: GroupMove[] = ['up', 'down', 'left', 'right', 'split'];
 
 interface HeadProps {
   group: Group;
@@ -166,6 +163,7 @@ interface HeadProps {
 
 export function ColumnHead({ group, editing, onEdit, onRename, onSort, onDelete, moves = {}, onColor, handle }: HeadProps) {
   const unsorted = group.id === UNSORTED_ID;
+  const m = useMessages();
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   useOutsideClose(menuRef, menuOpen, () => setMenuOpen(false));
@@ -184,10 +182,14 @@ export function ColumnHead({ group, editing, onEdit, onRename, onSort, onDelete,
       )}
       {group.color && <span className="bn-column-dot" />}
       {editing ? (
-        <RenameInput initial={group.name} onDone={(name) => (name === null ? onEdit?.(false) : onRename?.(name))} />
+        <RenameInput
+          label={m.groupName}
+          initial={group.name}
+          onDone={(name) => (name === null ? onEdit?.(false) : onRename?.(name))}
+        />
       ) : (
         <span className="bn-column-name" onDoubleClick={unsorted ? undefined : () => onEdit?.(true)}>
-          {group.name}
+          {groupLabel(group, m)}
         </span>
       )}
       <span className="bn-column-count">{group.blockIds.length}</span>
@@ -196,7 +198,7 @@ export function ColumnHead({ group, editing, onEdit, onRename, onSort, onDelete,
           <button
             className="bn-icon-btn bn-menu-btn"
             onClick={() => setMenuOpen((o) => !o)}
-            aria-label={`${group.name} 메뉴`}
+            aria-label={m.groupMenu(groupLabel(group, m))}
             aria-haspopup="menu"
             aria-expanded={menuOpen}
           >
@@ -208,22 +210,22 @@ export function ColumnHead({ group, editing, onEdit, onRename, onSort, onDelete,
               {onColor && <ColorSwatches value={group.color} onPick={onColor} />}
               {!unsorted && (
                 <button role="menuitem" onClick={pick(() => onEdit?.(true))}>
-                  이름 바꾸기
+                  {m.rename}
                 </button>
               )}
               <button role="menuitem" onClick={pick(onSort)}>
-                대화 순서로 정렬
+                {m.sortByConversation}
               </button>
-              {MOVE_ITEMS.map(([move, label]) =>
+              {MOVE_ITEMS.map((move) =>
                 moves[move] ? (
                   <button key={move} role="menuitem" onClick={pick(moves[move])}>
-                    {label}
+                    {m.moves[move]}
                   </button>
                 ) : null,
               )}
               {!unsorted && (
                 <button role="menuitem" className="is-danger" onClick={pick(onDelete)}>
-                  그룹 삭제
+                  {m.deleteGroup}
                 </button>
               )}
             </div>

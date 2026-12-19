@@ -3,6 +3,7 @@ import type { BlockMeta } from '../../core/model';
 import { useOutsideClose } from '../useOutsideClose';
 import { RenameInput } from '../RenameInput';
 import { ColorSwatches } from '../ColorSwatches';
+import { useMessages } from '../useMessages';
 
 /** 한 번 클릭을 이동으로 확정하기까지 기다리는 시간 (그 안에 두 번째 클릭이 오면 제목 수정) */
 const DOUBLE_CLICK_MS = 250;
@@ -45,6 +46,7 @@ export function BlockCard({
   style,
   ...rest
 }: Props) {
+  const m = useMessages();
   const [open, setOpen] = useState<'menu' | 'original' | null>(null);
   const [renaming, setRenaming] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -66,7 +68,7 @@ export function BlockCard({
     clickTimer.current = setTimeout(onJump, DOUBLE_CLICK_MS);
   };
 
-  const title = block.customTitle || block.preview || '(빈 질문)';
+  const title = block.customTitle || block.preview || m.emptyQuestion;
   const cls = [
     'bn-block',
     block.missing && 'is-missing',
@@ -100,9 +102,9 @@ export function BlockCard({
         open || renaming
           ? undefined
           : block.missing
-            ? '대화에서 사라진 질문이에요'
+            ? m.missingTitle
             : block.customTitle
-              ? `원래 질문: ${block.preview}`
+              ? m.originalTitle(block.preview)
               : block.preview
       }
       onClick={onCardClick}
@@ -126,22 +128,22 @@ export function BlockCard({
         <span className="bn-dot" />
         {number > 0 && <span className="bn-num">{number}</span>}
         {block.pinned && (
-          <span className="bn-pin-mark" aria-label="고정됨">
+          <span className="bn-pin-mark" aria-label={m.pinned}>
             ★
           </span>
         )}
         {block.customTitle && (
-          <span className="bn-renamed-mark" aria-label="제목을 바꾼 블록">
+          <span className="bn-renamed-mark" aria-label={m.renamedMark}>
             ✎
           </span>
         )}
-        {block.missing && <span className="bn-missing-label">사라짐</span>}
+        {block.missing && <span className="bn-missing-label">{m.missing}</span>}
       </span>
       {renaming ? (
         <span {...stop}>
           <RenameInput
             className="bn-rename bn-block-rename"
-            label="블록 이름"
+            label={m.blockName}
             initial={block.customTitle ?? block.preview}
             onDone={(name) => {
               setRenaming(false);
@@ -156,7 +158,7 @@ export function BlockCard({
 
       {actions && (
         <div className="bn-block-menu-wrap" ref={wrapRef} {...stop}>
-          <button className="bn-icon-btn bn-block-more" aria-label="제목 수정" title="제목 수정 (더블클릭)" onClick={startRename}>
+          <button className="bn-icon-btn bn-block-more" aria-label={m.editTitle} title={m.editTitleHint} onClick={startRename}>
             <svg width="11" height="11" viewBox="0 0 12 12" aria-hidden="true">
               <path
                 d="M8.5 1.5l2 2L4 10H2V8z"
@@ -169,7 +171,7 @@ export function BlockCard({
           </button>
           <button
             className="bn-icon-btn bn-block-more"
-            aria-label="블록 메뉴"
+            aria-label={m.blockMenu}
             aria-haspopup="menu"
             aria-expanded={open === 'menu'}
             onClick={() => setOpen((o) => (o === 'menu' ? null : 'menu'))}
@@ -179,22 +181,22 @@ export function BlockCard({
           {open === 'menu' && (
             <div className="bn-menu" role="menu">
               <button role="menuitem" onClick={startRename}>
-                이름 바꾸기
+                {m.rename}
               </button>
               <ColorSwatches value={block.color} onPick={(c) => pick(() => actions.setColor(c))()} />
               <button role="menuitem" onClick={pick(actions.togglePin)}>
-                {block.pinned ? '핀 해제' : '핀 고정'}
+                {block.pinned ? m.unpin : m.pin}
               </button>
               {block.customTitle && (
                 <button role="menuitem" onClick={() => setOpen('original')}>
-                  원래 질문 보기
+                  {m.showOriginal}
                 </button>
               )}
             </div>
           )}
           {open === 'original' && (
             <div className="bn-tooltip" role="tooltip">
-              {block.preview || '(빈 질문)'}
+              {block.preview || m.emptyQuestion}
             </div>
           )}
         </div>
